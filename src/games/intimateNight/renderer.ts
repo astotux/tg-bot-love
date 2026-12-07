@@ -1,0 +1,242 @@
+import { InlineKeyboard } from 'grammy';
+import { RenderedView } from '../../types/index.js';
+import { escapeHtml, formatLevelBadge } from '../../utils/helpers.js';
+import { IntimateNightViewData } from './service.js';
+
+const PREFIX = 'game:intimate_night';
+
+export class IntimateNightRenderer {
+  render(data: IntimateNightViewData, viewerTelegramId: number): RenderedView {
+    const { session } = data;
+
+    if (session.status === 'selecting_level') {
+      return this.renderLevelSelect(data);
+    }
+
+    if (session.status === 'paused') {
+      return this.renderPaused(data);
+    }
+
+    if (session.status === 'completed') {
+      return this.renderCompleted(data);
+    }
+
+    if (!data.question) {
+      return this.renderCompleted(data);
+    }
+
+    const user1Answered = data.answers.some((a) => a.user_id === session.user_1_id);
+    const user2Answered = data.answers.some((a) => a.user_id === session.user_2_id);
+
+    if (user1Answered && user2Answered) {
+      return this.renderReveal(data);
+    }
+
+    return this.renderQuestion(data, viewerTelegramId, user1Answered, user2Answered);
+  }
+
+  private renderLevelSelect(data: IntimateNightViewData): RenderedView {
+    const { levelCounts } = data;
+    const text = [
+      '🌙 <b>НАША ИНТИМНАЯ НОЧЬ</b>',
+      '',
+      'Выберите уровень близости на этот вечер.',
+      'Каждый партнёр отвечает на вопрос независимо, а ответы откроются только после того, как ответят оба.',
+      '',
+      `🌸 <b>EASY</b> — нежные и тёплые вопросы (${levelCounts.EASY})`,
+      `✨ <b>MEDIUM</b> — откровенные разговоры (${levelCounts.MEDIUM})`,
+      `🔥 <b>HOT</b> — самые смелые желания (${levelCounts.HOT})`,
+    ].join('\n');
+
+    const kb = new InlineKeyboard()
+      .text(`🌸 EASY (${levelCounts.EASY})`, `${PREFIX}:lvl:EASY`)
+      .row()
+      .text(`✨ MEDIUM (${levelCounts.MEDIUM})`, `${PREFIX}:lvl:MEDIUM`)
+      .row()
+      .text(`🔥 HOT (${levelCounts.HOT})`, `${PREFIX}:lvl:HOT`)
+      .row()
+      .text('🏠 Главное меню', 'menu:main');
+
+    return { text, replyMarkup: kb, parseMode: 'HTML' };
+  }
+
+  private renderQuestion(
+    data: IntimateNightViewData,
+    viewerTelegramId: number,
+    user1Answered: boolean,
+    user2Answered: boolean
+  ): RenderedView {
+    const { session, question, user1, user2 } = data;
+    const levelBadge = session.level ? formatLevelBadge(session.level) : '🌙';
+
+    const status1 = user1Answered
+      ? `❤️ ${escapeHtml(user1.display_name)} — ответ получен`
+      : `⏳ ${escapeHtml(user1.display_name)} — ожидаем ответ`;
+    const status2 = user2Answered
+      ? `❤️ ${escapeHtml(user2.display_name)} — ответ получен`
+      : `⏳ ${escapeHtml(user2.display_name)} — ожидаем ответ`;
+
+    const viewerHasAnswered =
+      (viewerTelegramId === session.user_1_id && user1Answered) ||
+      (viewerTelegramId === session.user_2_id && user2Answered);
+
+    const lines = [
+      '🌙 <b>НАША ИНТИМНАЯ НОЧЬ</b>',
+      '',
+      `Раунд ${session.current_round}`,
+      levelBadge,
+      '',
+      '<b>Вопрос:</b>',
+      `«${escapeHtml(question!.question_text)}»`,
+      '',
+      '<b>Статус:</b>',
+      status1,
+      status2,
+    ];
+
+    if (viewerHasAnswered) {
+      lines.push('', '<i>Ваш ответ сохранён и скрыт до ответа партнёра.</i>');
+    }
+
+    const kb = new InlineKeyboard();
+    if (viewerHasAnswered) {
+      kb.text('🔄 Изменить мой ответ', `${PREFIX}:edit`).row();
+    } else {
+      kb.text('✍️ Ответить', `${PREFIX}:ans`).row();
+    }
+
+    kb.text('⏭ Пропустить вопрос', `${PREFIX}:skip`)
+      .text('⏸ Пауза', `${PREFIX}:pause`)
+      .row()
+      .text('🏠 Главное меню', 'menu:main');
+
+    return { text: lines.join('\n'), replyMarkup: kb, parseMode: 'HTML' };
+  }
+
+  private renderReveal(data: IntimateNightViewData): RenderedView {
+    const { session, question, user1, user2, answers } = data;
+    const levelText = session.level ? formatLevelBadge(session.level) : '';
+    const answer1 = answers.find((a) => a.user_id === session.user_1_id)?.answer_text ?? '—';
+    const answer2 = answers.find((a) => a.user_id === session.user_2_id)?.answer_text ?? '—';
+
+    const text = [
+      '❤️ <b>НАШИ ОТВЕТЫ</b>',
+      '',
+      `Раунд ${session.current_round} — ${levelText}`,
+      `<i>«${escapeHtml(question!.question_text)}»</i>`,
+      '',
+      `👤 <b>${escapeHtml(user1.display_name)}:</b>`,
+      `«${escapeHtml(answer1)}»`,
+      '',
+      `👩 <b>${escapeHtml(user2.display_name)}:</b>`,
+      `«${escapeHtml(answer2)}»`,
+    ].join('\n');
+
+    const kb = new InlineKeyboard()
+      .text('🔥 Следующий вопрос', `${PREFIX}:next`)
+      .row()
+      .text('🔄 Изменить мой ответ', `${PREFIX}:edit`)
+      .row()
+      .text('🏁 Завершить игру', `${PREFIX}:finish`)
+      .text('🏠 Главное меню', 'menu:main');
+
+    return { text, replyMarkup: kb, parseMode: 'HTML' };
+  }
+
+  private renderPaused(data: IntimateNightViewData): RenderedView {
+    const { session } = data;
+    const levelText = session.level ? formatLevelBadge(session.level) : '—';
+
+    const text = [
+      '⏸ <b>ИГРА НА ПАУЗЕ</b>',
+      '',
+      '🌙 <b>Наша интимная ночь</b>',
+      `Уровень: ${levelText}`,
+      `Текущий раунд: ${session.current_round}`,
+      '',
+      'Сессия сохранена. Вы можете продолжить в любой момент.',
+    ].join('\n');
+
+    const kb = new InlineKeyboard()
+      .text('▶️ Продолжить игру', `${PREFIX}:resume`)
+      .row()
+      .text('🏁 Завершить игру', `${PREFIX}:finish`)
+      .row()
+      .text('🏠 Главное меню', 'menu:main');
+
+    return { text, replyMarkup: kb, parseMode: 'HTML' };
+  }
+
+  private renderCompleted(data: IntimateNightViewData): RenderedView {
+    const { session } = data;
+    const levelText = session.level ? formatLevelBadge(session.level) : '—';
+
+    const text = [
+      '✨ <b>ЦИКЛ ВОПРОСОВ ЗАВЕРШЁН</b>',
+      '',
+      '🌙 <b>Наша интимная ночь</b>',
+      `Уровень: ${levelText}`,
+      `Сыграно раундов: ${session.current_round}`,
+      '',
+      'Вопросы этого уровня закончились или игра завершена. Хотите начать новый цикл?',
+    ].join('\n');
+
+    const kb = new InlineKeyboard();
+    if (session.level) {
+      kb.text('🔄 Начать новый цикл', `${PREFIX}:new_cycle:${session.level}`).row();
+    }
+    kb.text('🎯 Выбрать другой уровень', `${PREFIX}:new_lvl`)
+      .row()
+      .text('🏠 Главное меню', 'menu:main');
+
+    return { text, replyMarkup: kb, parseMode: 'HTML' };
+  }
+
+  renderAwaitingAnswerPrompt(
+    data: IntimateNightViewData,
+    isOverwrite: boolean
+  ): RenderedView {
+    const { session, question } = data;
+    const title = isOverwrite ? '🔄 <b>ИЗМЕНЕНИЕ ОТВЕТА</b>' : '✍️ <b>ВАШ ОТВЕТ</b>';
+    const questionText = question ? `«${escapeHtml(question.question_text)}»` : '';
+
+    const text = [
+      title,
+      '',
+      `Раунд ${session.current_round}`,
+      questionText,
+      '',
+      'Отправьте ваш ответ текстовым сообщением в этот чат.',
+      '<i>Партнёр не увидит его, пока не ответите вы оба.</i>',
+    ].join('\n');
+
+    const kb = new InlineKeyboard().text('↩️ Назад к вопросу', `${PREFIX}:back`);
+
+    return { text, replyMarkup: kb, parseMode: 'HTML' };
+  }
+
+  renderConfirmOverwritePrompt(
+    data: IntimateNightViewData,
+    hasPendingNewText: boolean
+  ): RenderedView {
+    const { question } = data;
+    const questionText = question ? `«${escapeHtml(question.question_text)}»` : '';
+    const promptLine = hasPendingNewText
+      ? 'У вас уже есть сохранённый ответ на этот вопрос. Заменить его новым текстом?'
+      : 'У вас уже есть сохранённый ответ на этот вопрос. Хотите перезаписать его?';
+
+    const text = [
+      '⚠️ <b>ПОДТВЕРЖДЕНИЕ ИЗМЕНЕНИЯ</b>',
+      '',
+      questionText,
+      '',
+      promptLine,
+    ].join('\n');
+
+    const kb = new InlineKeyboard()
+      .text('✅ Да, перезаписать', `${PREFIX}:ow_yes`)
+      .text('↩️ Отмена', `${PREFIX}:ow_no`);
+
+    return { text, replyMarkup: kb, parseMode: 'HTML' };
+  }
+}

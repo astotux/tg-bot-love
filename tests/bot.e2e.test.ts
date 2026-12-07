@@ -1,0 +1,422 @@
+import Database from 'better-sqlite3';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { GrammyError, InlineKeyboard } from 'grammy';
+import type { Update } from 'grammy/types';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createBotApp } from '../src/bot/index.js';
+import { EnvConfig, loadEnvConfig } from '../src/config/env.js';
+import { createDatabase } from '../src/database/db.js';
+import { GameModule, RenderedView, SessionRecord } from '../src/types/index.js';
+
+interface RecordedApiCall {
+  method: string;
+  payload: Record<string, unknown>;
+}
+
+function makeConfig(dbPath: string, withPreconfiguredCouple = true): EnvConfig {
+  return {
+    botToken: '123456:TEST_TOKEN',
+    user1Id: withPreconfiguredCouple ? 1001 : undefined,
+    user2Id: withPreconfiguredCouple ? 2002 : undefined,
+    user1Name: 'Алекс',
+    user2Name: 'Лина',
+    dbPath,
+    logLevel: 'error',
+  };
+}
+
+function attachMockTelegramApi(
+  app: ReturnType<typeof createBotApp>,
+  calls: RecordedApiCall[],
+  failEditOnceForUser?: Set<number>
+): void {
+  let msgSeq = 100;
+  app.bot.botInfo = {
+    id: 999000,
+    is_bot: true,
+    first_name: 'CoupleBot',
+    username: 'couple_test_bot',
+    can_join_groups: false,
+    can_read_all_group_messages: false,
+    supports_inline_queries: false,
+    can_connect_to_business: false,
+    has_main_web_app: false,
+  };
+
+  app.bot.api.config.use(async (_prev, method, payload) => {
+    const p = payload as Record<string, unknown>;
+    calls.push({ method, payload: p });
+
+    if (method === 'editMessageText') {
+      const chatId = Number(p.chat_id);
+      if (failEditOnceForUser?.has(chatId)) {
+        failEditOnceForUser.delete(chatId);
+        throw new GrammyError(
+          'Bad Request: message to edit not found',
+          { ok: false, error_code: 400, description: 'Bad Request: message to edit not found' },
+          method,
+          payload
+        );
+      }
+      return {
+        ok: true,
+        result: {
+          message_id: Number(p.message_id),
+          date: Math.floor(Date.now() / 1000),
+          chat: { id: chatId, type: 'private', first_name: 'User' },
+          text: String(p.text ?? ''),
+        },
+      } as never;
+    }
+
+    if (method === 'sendMessage') {
+      msgSeq += 1;
+      return {
+        ok: true,
+        result: {
+          message_id: msgSeq,
+          date: Math.floor(Date.now() / 1000),
+          chat: { id: Number(p.chat_id), type: 'private', first_name: 'User' },
+          text: String(p.text ?? ''),
+        },
+      } as never;
+    }
+
+    if (method === 'answerCallbackQuery') {
+      return { ok: true, result: true } as never;
+    }
+
+    return { ok: true, result: true } as never;
+  });
+}
+
+let updateSeq = 1;
+function textUpdate(
+  userId: number,
+  text: string,
+  chatType: 'private' | 'group' = 'private'
+): Update {
+  const id = updateSeq++;
+  return {
+    update_id: id,
+    message: {
+      message_id: id,
+      date: Math.floor(Date.now() / 1000),
+      chat: { id: chatType === 'private' ? userId : -5000, type: chatType },
+      from: { id: userId, is_bot: false, first_name: `User${userId}` },
+      text,
+      entities: text.startsWith('/')
+        ? [{ offset: 0, length: text.split(' ')[0].length, type: 'bot_command' }]
+        : undefined,
+    },
+  } as Update;
+}
+
+function callbackUpdate(userId: number, data: string, messageId = 101): Update {
+  const id = updateSeq++;
+  return {
+    update_id: id,
+    callback_query: {
+      id: `cb_${id}`,
+      from: { id: userId, is_bot: false, first_name: `User${userId}` },
+      chat_instance: `ci_${userId}`,
+      data,
+      message: {
+        message_id: messageId,
+        date: Math.floor(Date.now() / 1000),
+        chat: { id: userId, type: 'private', first_name: `User${userId}` },
+        text: 'anchor',
+      },
+    },
+  } as Update;
+}
+
+describe('Private Couple Telegram Bot E2E', () => {
+  let tmpDir: string;
+  let dbPath: string;
+  let db: Database.Database;
+  let calls: RecordedApiCall[];
+
+  beforeEach(() => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'couple-bot-test-'));
+    dbPath = path.join(tmpDir, 'test.sqlite');
+    db = createDatabase(dbPath);
+    calls = [];
+  });
+
+  afterEach(() => {
+    try {
+      db.close();
+    } catch {
+      // ignore if closed in test
+    }
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  it('validates env variables (BOT_TOKEN required, USER_1_ID/USER_2_ID optional pair)', () => {
+    expect(() => loadEnvConfig({})).toThrow(/BOT_TOKEN/);
+    expect(() => loadEnvConfig({ BOT_TOKEN: 't', USER_1_ID: '100' })).toThrow(/USER_2_ID/);
+    expect(() =>
+      loadEnvConfig({ BOT_TOKEN: 't', USER_1_ID: 'abc', USER_2_ID: '2' })
+    ).toThrow(/positive numeric/);
+    expect(() =>
+      loadEnvConfig({ BOT_TOKEN: 't', USER_1_ID: '100', USER_2_ID: '100' })
+    ).toThrow(/distinct/);
+
+    const dynamicConfig = loadEnvConfig({ BOT_TOKEN: 't' });
+    expect(dynamicConfig.user1Id).toBeUndefined();
+    expect(dynamicConfig.user2Id).toBeUndefined();
+  });
+
+  it('blocks non-private group chats', async () => {
+    const app = createBotApp(makeConfig(dbPath, false), db);
+    attachMockTelegramApi(app, calls);
+
+    await app.bot.handleUpdate(textUpdate(1001, '/start', 'group'));
+    const groupReplies = calls.filter(
+      (c) => c.method === 'sendMessage' && c.payload.chat_id === -5000
+    );
+    expect(groupReplies.length).toBe(1);
+    expect(String(groupReplies[0].payload.text)).toContain('личных сообщениях');
+  });
+
+  it('supports invite link (6-char code), manual code join, single-use codes, unpairing, and strict couple isolation', async () => {
+    const app = createBotApp(makeConfig(dbPath, false), db);
+    attachMockTelegramApi(app, calls);
+
+    // 1. User 3001 enters -> sees onboarding screen
+    await app.bot.handleUpdate(textUpdate(3001, '/start'));
+    const onboardingSend = calls.find((c) => c.method === 'sendMessage' && c.payload.chat_id === 3001)!;
+    expect(String(onboardingSend.payload.text)).toContain('ДОБРО ПОЖАЛОВАТЬ');
+
+    // 2. User 3001 generates 6-char invite code + link
+    await app.bot.handleUpdate(callbackUpdate(3001, 'pair:invite'));
+    const pending = app.repos.couples.findPendingInviteByCreator(3001)!;
+    expect(pending).not.toBeNull();
+    expect(pending.invite_code).toMatch(/^[A-Z0-9]{6}$/);
+
+    const inviteEdit = [...calls].reverse().find(
+      (c) => c.method === 'editMessageText' && c.payload.chat_id === 3001
+    )!;
+    expect(String(inviteEdit.payload.text)).toContain(pending.invite_code!);
+    expect(String(inviteEdit.payload.text)).toContain(`?start=pair_${pending.invite_code}`);
+
+    // 3. Cannot join own invite
+    await app.bot.handleUpdate(textUpdate(3001, `/start pair_${pending.invite_code}`));
+    expect(app.accessControl.getActiveCouple(3001)).toBeNull();
+
+    // 4. Partner 3002 joins via deep-link /start pair_<CODE>
+    await app.bot.handleUpdate(textUpdate(3002, `/start pair_${pending.invite_code}`));
+    const couple1 = app.accessControl.getActiveCouple(3001)!;
+    expect(couple1).not.toBeNull();
+    expect(couple1.user_2_id).toBe(3002);
+
+    // Both 3001 and 3002 now see Main Menu
+    const u1Main = [...calls].reverse().find(
+      (c) => c.method === 'editMessageText' && c.payload.chat_id === 3001
+    )!;
+    const u2Main = [...calls].reverse().find(
+      (c) => c.method === 'sendMessage' && c.payload.chat_id === 3002
+    )!;
+    expect(String(u1Main.payload.text)).toContain('НАША ПАРА');
+    expect(String(u2Main.payload.text)).toContain('НАША ПАРА');
+
+    // 5. Third user 9999 CANNOT reuse the consumed code
+    await app.bot.handleUpdate(textUpdate(9999, `/start pair_${pending.invite_code}`));
+    expect(app.accessControl.getActiveCouple(9999)).toBeNull();
+
+    // 6. Another couple (4001 + 4002) pairs via manual code entry (lowercase accepted!)
+    await app.bot.handleUpdate(textUpdate(4001, '/start'));
+    await app.bot.handleUpdate(callbackUpdate(4001, 'pair:invite'));
+    const code2 = app.repos.couples.findPendingInviteByCreator(4001)!.invite_code!;
+
+    await app.bot.handleUpdate(textUpdate(4002, '/start'));
+    await app.bot.handleUpdate(callbackUpdate(4002, 'pair:join'));
+    await app.bot.handleUpdate(textUpdate(4002, code2.toLowerCase()));
+    expect(app.accessControl.getActiveCouple(4001)?.user_2_id).toBe(4002);
+
+    // 7. Couple 1 creates a session and saves secret answers -> Couple 2 cannot access Couple 1's session
+    app.repos.questions.insertQuestion('intimate_night', 'HOT', 'Секретный вопрос 1', true);
+    await app.bot.handleUpdate(callbackUpdate(3001, 'menu:play:intimate_night'));
+    await app.bot.handleUpdate(callbackUpdate(3001, 'game:intimate_night:lvl:HOT'));
+    const couple1Session = app.sessionManager.getOngoingSession(3001)!;
+
+    await app.bot.handleUpdate(callbackUpdate(4001, `history:view:${couple1Session.id}:0`));
+    const deniedCb = [...calls].reverse().find((c) => c.method === 'answerCallbackQuery')!;
+    expect(String(deniedCb.payload.text)).toContain('Нет доступа');
+
+    // 8. Unpairing cancels ongoing session and returns both partners to onboarding
+    await app.bot.handleUpdate(callbackUpdate(3001, 'pair:unpair_yes'));
+    expect(app.accessControl.getActiveCouple(3001)).toBeNull();
+    expect(app.accessControl.getActiveCouple(3002)).toBeNull();
+    expect(app.sessionManager.getOngoingSession(3001)).toBeNull();
+  });
+
+  it('plays full synchronized Intimate Night flow, hides answers until both reply, handles concurrent clicks, and restores after restart', async () => {
+    const app = createBotApp(makeConfig(dbPath, true), db);
+    attachMockTelegramApi(app, calls);
+
+    app.repos.questions.insertQuestion('intimate_night', 'HOT', 'Вопрос 1', true);
+    app.repos.questions.insertQuestion('intimate_night', 'HOT', 'Вопрос 2', true);
+
+    await app.bot.handleUpdate(textUpdate(1001, '/start'));
+    await app.bot.handleUpdate(textUpdate(2002, '/start'));
+
+    const sendCallsAfterStart = calls.filter((c) => c.method === 'sendMessage');
+    expect(sendCallsAfterStart.length).toBe(2);
+
+    await app.bot.handleUpdate(callbackUpdate(1001, 'menu:play:intimate_night'));
+    await app.bot.handleUpdate(callbackUpdate(1001, 'game:intimate_night:lvl:HOT'));
+
+    expect(calls.filter((c) => c.method === 'sendMessage').length).toBe(2);
+    const editsAfterLevel = calls.filter((c) => c.method === 'editMessageText');
+    const u1LastEdit = [...editsAfterLevel].reverse().find((c) => c.payload.chat_id === 1001)!;
+    const u2LastEdit = [...editsAfterLevel].reverse().find((c) => c.payload.chat_id === 2002)!;
+    expect(String(u1LastEdit.payload.text)).toContain('Раунд 1');
+    expect(String(u2LastEdit.payload.text)).toContain('Раунд 1');
+
+    // User 1 answers secretly
+    await app.bot.handleUpdate(callbackUpdate(1001, 'game:intimate_night:ans'));
+    await app.bot.handleUpdate(textUpdate(1001, 'Секретный ответ Алекса'));
+
+    const u2ViewBeforeU2Answers = [...calls.filter((c) => c.method === 'editMessageText')]
+      .reverse()
+      .find((c) => c.payload.chat_id === 2002)!;
+
+    expect(String(u2ViewBeforeU2Answers.payload.text)).toContain('Алекс — ответ получен');
+    expect(String(u2ViewBeforeU2Answers.payload.text)).not.toContain('Секретный ответ Алекса');
+
+    // User 1 edits answer with explicit confirmation
+    await app.bot.handleUpdate(callbackUpdate(1001, 'game:intimate_night:edit'));
+    const editConfirmCall = calls[calls.length - 2];
+    expect(String(editConfirmCall.payload.text)).toContain('ПОДТВЕРЖДЕНИЕ ИЗМЕНЕНИЯ');
+
+    await app.bot.handleUpdate(callbackUpdate(1001, 'game:intimate_night:ow_yes'));
+    await app.bot.handleUpdate(textUpdate(1001, 'Обновлённый ответ Алекса'));
+
+    const u2StillHidden = [...calls.filter((c) => c.method === 'editMessageText')]
+      .reverse()
+      .find((c) => c.payload.chat_id === 2002)!;
+    expect(String(u2StillHidden.payload.text)).not.toContain('Обновлённый ответ Алекса');
+
+    // Restart bot on same DB
+    db.close();
+    db = createDatabase(dbPath);
+    const restartedCalls: RecordedApiCall[] = [];
+    const restartedApp = createBotApp(makeConfig(dbPath, true), db);
+    attachMockTelegramApi(restartedApp, restartedCalls);
+
+    const restoredSession = restartedApp.sessionManager.getOngoingSession(1001);
+    expect(restoredSession).not.toBeNull();
+    expect(restoredSession!.current_round).toBe(1);
+    expect(restoredSession!.status).toBe('active');
+
+    // User 2 answers after restart -> both revealed
+    await restartedApp.bot.handleUpdate(callbackUpdate(2002, 'game:intimate_night:ans'));
+    await restartedApp.bot.handleUpdate(textUpdate(2002, 'Нежный ответ Лины'));
+
+    const revealEdits = restartedCalls.filter((c) => c.method === 'editMessageText');
+    const u1Reveal = [...revealEdits].reverse().find((c) => c.payload.chat_id === 1001)!;
+    const u2Reveal = [...revealEdits].reverse().find((c) => c.payload.chat_id === 2002)!;
+
+    expect(String(u1Reveal.payload.text)).toContain('НАШИ ОТВЕТЫ');
+    expect(String(u1Reveal.payload.text)).toContain('Обновлённый ответ Алекса');
+    expect(String(u1Reveal.payload.text)).toContain('Нежный ответ Лины');
+    expect(String(u2Reveal.payload.text)).toContain('Обновлённый ответ Алекса');
+    expect(String(u2Reveal.payload.text)).toContain('Нежный ответ Лины');
+
+    // Concurrent clicks advance only once
+    await Promise.all([
+      restartedApp.bot.handleUpdate(callbackUpdate(1001, 'game:intimate_night:next')),
+      restartedApp.bot.handleUpdate(callbackUpdate(2002, 'game:intimate_night:next')),
+    ]);
+
+    const afterConcurrentNext = restartedApp.sessionManager.getOngoingSession(1001)!;
+    expect(afterConcurrentNext.current_round).toBe(2);
+
+    // Pause & Resume
+    await restartedApp.bot.handleUpdate(callbackUpdate(1001, 'game:intimate_night:pause'));
+    expect(restartedApp.sessionManager.getOngoingSession(1001)!.status).toBe('paused');
+    await restartedApp.bot.handleUpdate(callbackUpdate(2002, 'game:intimate_night:resume'));
+    expect(restartedApp.sessionManager.getOngoingSession(1001)!.status).toBe('active');
+
+    // Skip Round 2 -> completes & writes history
+    await restartedApp.bot.handleUpdate(callbackUpdate(1001, 'game:intimate_night:skip'));
+    expect(restartedApp.sessionManager.getOngoingSession(1001)).toBeNull();
+
+    const stats = restartedApp.repos.history.getStats(1001, 2002);
+    expect(stats.completedSessions).toBe(1);
+    expect(stats.totalQuestionsAnsweredTogether).toBe(1);
+    expect(stats.levelDistribution.HOT).toBe(1);
+
+    const history = restartedApp.repos.history.listCompletedHistory(1001, 2002);
+    expect(history.total).toBe(1);
+    const details = restartedApp.repos.history.getSessionRoundDetails(history.items[0].session_id);
+    expect(details.length).toBe(2);
+    expect(details[0].answers.length).toBe(2);
+  });
+
+  it('recovers gracefully when editMessageText fails and updates anchor', async () => {
+    const failOnce = new Set<number>([1001]);
+    const app = createBotApp(makeConfig(dbPath, true), db);
+    attachMockTelegramApi(app, calls, failOnce);
+
+    app.repos.questions.insertQuestion('intimate_night', 'EASY', 'Лёгкий вопрос', true);
+
+    await app.bot.handleUpdate(textUpdate(1001, '/start'));
+    const oldAnchor = app.repos.userMessages.get(1001)!.message_id;
+
+    await app.bot.handleUpdate(callbackUpdate(1001, 'menu:stats'));
+    const newAnchor = app.repos.userMessages.get(1001)!.message_id;
+    expect(newAnchor).toBeGreaterThan(oldAnchor);
+
+    await app.bot.handleUpdate(callbackUpdate(1001, 'menu:main'));
+    const lastEdit = [...calls].reverse().find((c) => c.method === 'editMessageText')!;
+    expect(lastEdit.payload.message_id).toBe(newAnchor);
+  });
+
+  it('supports registering a new modular GameModule without touching core handlers', async () => {
+    const app = createBotApp(makeConfig(dbPath, true), db);
+    attachMockTelegramApi(app, calls);
+
+    const customGame: GameModule = {
+      id: 'truth_or_dare',
+      name: 'Правда или действие',
+      emoji: '🎲',
+      description: 'Тестовый модульный режим',
+      async start() {
+        return {
+          handled: true,
+          actorView: {
+            text: '🎲 Правда или действие запущена!',
+            replyMarkup: new InlineKeyboard().text('🏠 Меню', 'menu:main'),
+            parseMode: 'HTML',
+          },
+        };
+      },
+      async handleCallback() {
+        return { handled: true };
+      },
+      async handleMessage() {
+        return { handled: false };
+      },
+      render(_session: SessionRecord, _viewerId: number): RenderedView {
+        return { text: '', replyMarkup: new InlineKeyboard() };
+      },
+    };
+
+    app.registry.register(customGame, app.repos.games);
+
+    await app.bot.handleUpdate(textUpdate(1001, '/start'));
+    await app.bot.handleUpdate(callbackUpdate(1001, 'menu:games'));
+
+    const gamesMenuEdit = [...calls].reverse().find((c) => c.method === 'editMessageText')!;
+    expect(String(gamesMenuEdit.payload.text)).toContain('Правда или действие');
+
+    await app.bot.handleUpdate(callbackUpdate(1001, 'menu:play:truth_or_dare'));
+    const gameStartEdit = [...calls].reverse().find((c) => c.method === 'editMessageText')!;
+    expect(String(gameStartEdit.payload.text)).toContain('Правда или действие запущена!');
+  });
+});
