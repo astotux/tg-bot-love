@@ -19,14 +19,7 @@ export class IntimateNightHandlers {
 
   async start(ctx: GameContext): Promise<GameActionResult> {
     const [u1, u2] = ctx.coupleIds;
-    const { session, created } = this.service.getOrStartSession(u1, u2);
-
-    if (created || session.status === 'selecting_level') {
-      return {
-        handled: true,
-        renderActorOnly: true,
-      };
-    }
+    this.service.getOrStartSession(u1, u2);
 
     return {
       handled: true,
@@ -34,9 +27,9 @@ export class IntimateNightHandlers {
     };
   }
 
-  render(session: SessionRecord, viewerTelegramId: number): RenderedView {
+  render(session: SessionRecord, viewerTelegramId: number, isGroupView = false): RenderedView {
     const data = this.service.getViewData(session);
-    return this.renderer.render(data, viewerTelegramId);
+    return this.renderer.render(data, viewerTelegramId, isGroupView);
   }
 
   async handleCallback(
@@ -114,9 +107,10 @@ export class IntimateNightHandlers {
             JSON.stringify(payload)
           );
           const data = this.service.getViewData(session);
+          const actorName = this.repos.users.findByTelegramId(ctx.actorTelegramId)?.display_name;
           return {
             handled: true,
-            actorView: this.renderer.renderConfirmOverwritePrompt(data, false),
+            actorView: this.renderer.renderConfirmOverwritePrompt(data, false, actorName),
           };
         }
 
@@ -130,6 +124,16 @@ export class IntimateNightHandlers {
           session.id,
           JSON.stringify(payload)
         );
+
+        if (ctx.isGroupChat) {
+          // Keep the question visible in the shared group message so the partner isn't blocked
+          return {
+            handled: true,
+            alertText: 'Напишите ответ в беседу (или сделайте Reply на сообщение с вопросом).',
+            renderActorOnly: true,
+          };
+        }
+
         const data = this.service.getViewData(session);
         return {
           handled: true,
@@ -157,6 +161,13 @@ export class IntimateNightHandlers {
             session.id,
             JSON.stringify(payload)
           );
+          if (ctx.isGroupChat) {
+            return {
+              handled: true,
+              alertText: 'Напишите ваш ответ в беседу (или сделайте Reply на вопрос).',
+              renderActorOnly: true,
+            };
+          }
           const data = this.service.getViewData(session);
           return {
             handled: true,
@@ -175,9 +186,10 @@ export class IntimateNightHandlers {
           JSON.stringify(payload)
         );
         const data = this.service.getViewData(session);
+        const actorName = this.repos.users.findByTelegramId(ctx.actorTelegramId)?.display_name;
         return {
           handled: true,
-          actorView: this.renderer.renderConfirmOverwritePrompt(data, false),
+          actorView: this.renderer.renderConfirmOverwritePrompt(data, false, actorName),
         };
       }
 
@@ -188,8 +200,15 @@ export class IntimateNightHandlers {
         }
 
         const userState = this.repos.userStates.get(ctx.actorTelegramId);
+        if (!userState || userState.state !== 'confirming_overwrite') {
+          return {
+            handled: true,
+            alertText: 'Эта кнопка подтверждения предназначена для другого партнёра.',
+          };
+        }
+
         let parsed: AwaitingPayload | null = null;
-        if (userState?.payload) {
+        if (userState.payload) {
           try {
             parsed = JSON.parse(userState.payload) as AwaitingPayload;
           } catch {
@@ -197,10 +216,7 @@ export class IntimateNightHandlers {
           }
         }
 
-        if (
-          parsed?.pendingText &&
-          parsed.questionId === session.current_question_id
-        ) {
+        if (parsed?.pendingText && parsed.questionId === session.current_question_id) {
           this.service.saveAnswer(
             session.id,
             session.current_question_id,
@@ -226,6 +242,15 @@ export class IntimateNightHandlers {
           session.id,
           JSON.stringify(payload)
         );
+
+        if (ctx.isGroupChat) {
+          return {
+            handled: true,
+            alertText: 'Отправьте новый ответ в беседу (или сделайте Reply на вопрос).',
+            syncBoth: true,
+          };
+        }
+
         const data = this.service.getViewData(session);
         return {
           handled: true,
@@ -233,7 +258,18 @@ export class IntimateNightHandlers {
         };
       }
 
-      case 'ow_no':
+      case 'ow_no': {
+        const userState = this.repos.userStates.get(ctx.actorTelegramId);
+        if (!userState || userState.state !== 'confirming_overwrite') {
+          return {
+            handled: true,
+            alertText: 'Эта кнопка предназначена для партнёра, который меняет ответ.',
+          };
+        }
+        this.repos.userStates.clear(ctx.actorTelegramId);
+        return { handled: true, renderActorOnly: true };
+      }
+
       case 'back': {
         this.repos.userStates.clear(ctx.actorTelegramId);
         return { handled: true, renderActorOnly: true };
@@ -302,8 +338,24 @@ export class IntimateNightHandlers {
       return { handled: false };
     }
 
+    const existingAnswers = this.repos.answers.getAnswersForQuestion(
+      session.id,
+      session.current_question_id
+    );
+    const bothAlreadyAnswered =
+      existingAnswers.some((a) => a.user_id === session.user_1_id) &&
+      existingAnswers.some((a) => a.user_id === session.user_2_id);
+
     const userState = this.repos.userStates.get(ctx.actorTelegramId);
-    if (!userState || userState.state !== 'awaiting_answer') {
+    const isAwaitingState =
+      userState?.state === 'awaiting_answer' && userState.session_id === session.id;
+
+    // Never butt into post-reveal discussion unless the user explicitly clicked "Edit"
+    if (bothAlreadyAnswered && !isAwaitingState) {
+      return { handled: false };
+    }
+
+    if (!isAwaitingState && !ctx.isReplyAnswer) {
       return { handled: false };
     }
 
@@ -311,7 +363,7 @@ export class IntimateNightHandlers {
       questionId: session.current_question_id,
       mode: 'new',
     };
-    if (userState.payload) {
+    if (isAwaitingState && userState?.payload) {
       try {
         payload = JSON.parse(userState.payload) as AwaitingPayload;
       } catch {
@@ -319,8 +371,7 @@ export class IntimateNightHandlers {
       }
     }
 
-    // If round moved forward while user was typing, discard stale prompt cleanly
-    if (payload.questionId !== session.current_question_id) {
+    if (isAwaitingState && payload.questionId !== session.current_question_id) {
       this.repos.userStates.clear(ctx.actorTelegramId);
       return {
         handled: true,
@@ -330,10 +381,19 @@ export class IntimateNightHandlers {
 
     const trimmed = text.trim();
     if (!trimmed) {
-      return { handled: true, renderActorOnly: true };
+      return { handled: false };
     }
 
-    const allowOverwrite = payload.mode === 'overwrite';
+    // If replying directly without pressing Edit when user already answered, ignore silently
+    if (
+      ctx.isReplyAnswer &&
+      !isAwaitingState &&
+      existingAnswers.some((a) => a.user_id === ctx.actorTelegramId)
+    ) {
+      return { handled: false };
+    }
+
+    const allowOverwrite = isAwaitingState && payload.mode === 'overwrite';
     const saveRes = this.service.saveAnswer(
       session.id,
       session.current_question_id,
@@ -343,7 +403,6 @@ export class IntimateNightHandlers {
     );
 
     if (!saveRes.saved && saveRes.alreadyExists) {
-      // Do not overwrite existing answer without explicit confirmation
       const confirmPayload: AwaitingPayload = {
         questionId: session.current_question_id,
         mode: 'overwrite',
@@ -356,9 +415,10 @@ export class IntimateNightHandlers {
         JSON.stringify(confirmPayload)
       );
       const data = this.service.getViewData(session);
+      const actorName = this.repos.users.findByTelegramId(ctx.actorTelegramId)?.display_name;
       return {
         handled: true,
-        actorView: this.renderer.renderConfirmOverwritePrompt(data, true),
+        actorView: this.renderer.renderConfirmOverwritePrompt(data, true, actorName),
       };
     }
 

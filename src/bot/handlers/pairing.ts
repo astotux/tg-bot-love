@@ -1,19 +1,51 @@
 import { Api } from 'grammy';
 import { buildMainMenuView } from '../../keyboards/mainMenu.js';
-import { HandlerDeps } from './start.js';
+import { CoupleRecord, RenderedView, SessionRecord } from '../../types/index.js';
 import { buildOnboardingView } from '../views.js';
+import { HandlerDeps } from './start.js';
 
 export function formatJoinErrorMessage(
-  reason: 'invalid_code' | 'self_invite' | 'already_in_couple'
+  reason: 'invalid_code' | 'self_invite' | 'already_in_couple' | 'group_taken_by_other'
 ): string {
   switch (reason) {
     case 'self_invite':
       return 'Нельзя присоединиться к собственному приглашению. Отправьте этот код партнёру.';
     case 'already_in_couple':
       return 'Вы уже состоите в активной паре. Чтобы подключиться к другой, сначала отвяжитесь в Настройках.';
+    case 'group_taken_by_other':
+      return 'Эта беседа уже привязана к другой паре.';
     case 'invalid_code':
       return 'Код не найден или уже использован. Проверьте 6 символов и попробуйте ещё раз.';
   }
+}
+
+export async function renderViewInContext(
+  api: Api,
+  deps: HandlerDeps,
+  target: {
+    isGroupChat: boolean;
+    chatId: number;
+    userId: number;
+    couple?: CoupleRecord | null;
+    session?: SessionRecord | null;
+    forceNewMessage?: boolean;
+  },
+  view: RenderedView
+): Promise<void> {
+  if (target.isGroupChat) {
+    await deps.renderer.renderToGroup(api, target.chatId, view, {
+      couple: target.couple,
+      session: target.session,
+      forceNewMessage: target.forceNewMessage,
+    });
+    return;
+  }
+
+  await deps.renderer.renderForUser(api, target.userId, view, {
+    session: target.session,
+    fallbackChatId: target.chatId,
+    forceNewMessage: target.forceNewMessage,
+  });
 }
 
 export async function renderOnboardingForUser(
@@ -22,6 +54,7 @@ export async function renderOnboardingForUser(
   userId: number,
   chatId: number,
   options?: {
+    isGroupChat?: boolean;
     botUsername?: string;
     forceNewMessage?: boolean;
     noticeText?: string;
@@ -34,10 +67,18 @@ export async function renderOnboardingForUser(
     noticeText: options?.noticeText,
   });
 
-  await deps.renderer.renderForUser(api, userId, view, {
-    fallbackChatId: chatId,
-    forceNewMessage: options?.forceNewMessage ?? false,
-  });
+  await renderViewInContext(
+    api,
+    deps,
+    {
+      isGroupChat: Boolean(options?.isGroupChat),
+      chatId,
+      userId,
+      couple: pending,
+      forceNewMessage: options?.forceNewMessage ?? false,
+    },
+    view
+  );
 }
 
 export async function attemptJoinWithCode(
@@ -46,9 +87,10 @@ export async function attemptJoinWithCode(
   userId: number,
   chatId: number,
   rawCode: string,
-  options?: { forceNewMessageForActor?: boolean }
+  options?: { isGroupChat?: boolean; forceNewMessageForActor?: boolean }
 ): Promise<{ joined: true } | { joined: false; errorText: string }> {
-  const res = deps.repos.couples.joinByInviteCode(userId, rawCode);
+  const isGroup = Boolean(options?.isGroupChat);
+  const res = deps.repos.couples.joinByInviteCode(userId, rawCode, isGroup ? chatId : undefined);
   if (!res.ok) {
     return { joined: false, errorText: formatJoinErrorMessage(res.reason) };
   }
@@ -61,12 +103,18 @@ export async function attemptJoinWithCode(
 
   const mainView = buildMainMenuView(null);
 
-  // Sync creator's anchored message (partner 1)
+  if (couple.group_chat_id !== null && (isGroup || couple.group_chat_id === chatId)) {
+    await deps.renderer.renderToGroup(api, couple.group_chat_id, mainView, {
+      couple,
+      forceNewMessage: options?.forceNewMessageForActor ?? false,
+    });
+    return { joined: true };
+  }
+
   await deps.renderer.renderForUser(api, couple.user_1_id, mainView, {
     fallbackChatId: couple.user_1_id,
   });
 
-  // Sync joiner's message (partner 2)
   await deps.renderer.renderForUser(api, userId, mainView, {
     fallbackChatId: chatId,
     forceNewMessage: options?.forceNewMessageForActor ?? false,

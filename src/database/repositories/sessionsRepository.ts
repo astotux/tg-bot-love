@@ -59,7 +59,8 @@ export class SessionsRepository {
     user1Id: number,
     user2Id: number,
     initialStatus: SessionStatus = 'selecting_level',
-    coupleId?: number
+    coupleId?: number,
+    groupChatId?: number | null
   ): { session: SessionRecord; created: boolean } {
     const tx = this.db.transaction(() => {
       const resolvedCoupleId =
@@ -83,16 +84,28 @@ export class SessionsRepository {
 
       const result = this.db
         .prepare(
-          `INSERT INTO sessions (couple_id, game_key, level, user_1_id, user_2_id, status, current_round)
-           VALUES (?, ?, NULL, ?, ?, ?, 0)`
+          `INSERT INTO sessions (couple_id, game_key, level, user_1_id, user_2_id, status, current_round, group_chat_id)
+           VALUES (?, ?, NULL, ?, ?, ?, 0, ?)`
         )
-        .run(resolvedCoupleId, gameKey, user1Id, user2Id, initialStatus);
+        .run(resolvedCoupleId, gameKey, user1Id, user2Id, initialStatus, groupChatId ?? null);
 
       const createdSession = this.findById(Number(result.lastInsertRowid))!;
       return { session: createdSession, created: true };
     });
 
     return tx();
+  }
+
+  updateGroupMessageAnchor(sessionId: number, groupChatId: number, messageId: number): void {
+    this.db
+      .prepare(
+        `UPDATE sessions
+         SET group_chat_id = ?,
+             group_message_id = ?,
+             updated_at = datetime('now')
+         WHERE id = ?`
+      )
+      .run(groupChatId, messageId, sessionId);
   }
 
   updateMessageAnchor(

@@ -16,7 +16,10 @@ function generateCode(): string {
 
 export type JoinCoupleResult =
   | { ok: true; couple: CoupleRecord }
-  | { ok: false; reason: 'invalid_code' | 'self_invite' | 'already_in_couple' };
+  | {
+      ok: false;
+      reason: 'invalid_code' | 'self_invite' | 'already_in_couple' | 'group_taken_by_other';
+    };
 
 export class CouplesRepository {
   constructor(private readonly db: Database.Database) {}
@@ -41,6 +44,18 @@ export class CouplesRepository {
     return row ?? null;
   }
 
+  findActiveByGroupChatId(groupChatId: number): CoupleRecord | null {
+    const row = this.db
+      .prepare(
+        `SELECT * FROM couples
+         WHERE status = 'active' AND group_chat_id = ?
+         ORDER BY id DESC
+         LIMIT 1`
+      )
+      .get(groupChatId) as CoupleRecord | undefined;
+    return row ?? null;
+  }
+
   findPendingInviteByCreator(telegramId: number): CoupleRecord | null {
     const row = this.db
       .prepare(
@@ -55,16 +70,34 @@ export class CouplesRepository {
 
   createOrRefreshInvite(
     creatorTelegramId: number,
-    regenerate = false
-  ): { ok: true; couple: CoupleRecord } | { ok: false; reason: 'already_in_couple' } {
+    regenerate = false,
+    groupChatId?: number
+  ):
+    | { ok: true; couple: CoupleRecord }
+    | { ok: false; reason: 'already_in_couple' | 'group_taken_by_other' } {
     const tx = this.db.transaction(() => {
       const active = this.findActiveCoupleForUser(creatorTelegramId);
       if (active) {
         return { ok: false as const, reason: 'already_in_couple' as const };
       }
 
+      if (groupChatId !== undefined) {
+        const existingGroupCouple = this.findActiveByGroupChatId(groupChatId);
+        if (existingGroupCouple) {
+          return { ok: false as const, reason: 'group_taken_by_other' as const };
+        }
+      }
+
       const existingPending = this.findPendingInviteByCreator(creatorTelegramId);
       if (existingPending && !regenerate && existingPending.invite_code) {
+        if (groupChatId !== undefined && existingPending.group_chat_id !== groupChatId) {
+          this.db
+            .prepare(
+              `UPDATE couples SET group_chat_id = ?, updated_at = datetime('now') WHERE id = ?`
+            )
+            .run(groupChatId, existingPending.id);
+          return { ok: true as const, couple: this.findById(existingPending.id)! };
+        }
         return { ok: true as const, couple: existingPending };
       }
 
@@ -81,19 +114,21 @@ export class CouplesRepository {
         this.db
           .prepare(
             `UPDATE couples
-             SET invite_code = ?, updated_at = datetime('now')
+             SET invite_code = ?,
+                 group_chat_id = COALESCE(?, group_chat_id),
+                 updated_at = datetime('now')
              WHERE id = ?`
           )
-          .run(code, existingPending.id);
+          .run(code, groupChatId ?? null, existingPending.id);
         return { ok: true as const, couple: this.findById(existingPending.id)! };
       }
 
       const res = this.db
         .prepare(
-          `INSERT INTO couples (user_1_id, user_2_id, invite_code, status)
-           VALUES (?, NULL, ?, 'pending')`
+          `INSERT INTO couples (user_1_id, user_2_id, invite_code, status, group_chat_id)
+           VALUES (?, NULL, ?, 'pending', ?)`
         )
-        .run(creatorTelegramId, code);
+        .run(creatorTelegramId, code, groupChatId ?? null);
 
       return { ok: true as const, couple: this.findById(Number(res.lastInsertRowid))! };
     });
@@ -105,13 +140,17 @@ export class CouplesRepository {
     this.db
       .prepare(
         `UPDATE couples
-         SET status = 'unpaired', invite_code = NULL, updated_at = datetime('now')
+         SET status = 'unpaired', invite_code = NULL, group_chat_id = NULL, group_message_id = NULL, updated_at = datetime('now')
          WHERE status = 'pending' AND user_1_id = ?`
       )
       .run(creatorTelegramId);
   }
 
-  joinByInviteCode(joinerTelegramId: number, rawCode: string): JoinCoupleResult {
+  joinByInviteCode(
+    joinerTelegramId: number,
+    rawCode: string,
+    groupChatId?: number
+  ): JoinCoupleResult {
     const code = rawCode.trim().toUpperCase();
     if (!/^[A-Z0-9]{6}$/.test(code)) {
       return { ok: false, reason: 'invalid_code' };
@@ -140,6 +179,14 @@ export class CouplesRepository {
         return { ok: false, reason: 'invalid_code' };
       }
 
+      const targetGroupId = groupChatId ?? invite.group_chat_id ?? null;
+      if (targetGroupId !== null) {
+        const groupOwner = this.findActiveByGroupChatId(targetGroupId);
+        if (groupOwner) {
+          return { ok: false, reason: 'group_taken_by_other' };
+        }
+      }
+
       // Cancel any pending invite that the joiner might have created previously
       this.cancelPendingInvite(joinerTelegramId);
 
@@ -150,15 +197,82 @@ export class CouplesRepository {
            SET user_2_id = ?,
                status = 'active',
                invite_code = NULL,
+               group_chat_id = COALESCE(?, group_chat_id),
                updated_at = datetime('now')
            WHERE id = ?`
         )
-        .run(joinerTelegramId, invite.id);
+        .run(joinerTelegramId, targetGroupId, invite.id);
 
       return { ok: true, couple: this.findById(invite.id)! };
     });
 
     return tx();
+  }
+
+  bindGroupChat(
+    coupleId: number,
+    groupChatId: number
+  ): { ok: true; couple: CoupleRecord } | { ok: false; reason: 'group_taken_by_other' } {
+    const tx = this.db.transaction(() => {
+      const existingOwner = this.findActiveByGroupChatId(groupChatId);
+      if (existingOwner && existingOwner.id !== coupleId) {
+        return { ok: false as const, reason: 'group_taken_by_other' as const };
+      }
+
+      const current = this.findById(coupleId)!;
+      const keepMessageId = current.group_chat_id === groupChatId ? current.group_message_id : null;
+
+      this.db
+        .prepare(
+          `UPDATE couples
+           SET group_chat_id = ?,
+               group_message_id = ?,
+               updated_at = datetime('now')
+           WHERE id = ?`
+        )
+        .run(groupChatId, keepMessageId, coupleId);
+
+      return { ok: true as const, couple: this.findById(coupleId)! };
+    });
+
+    return tx();
+  }
+
+  unbindGroupChat(coupleId: number): CoupleRecord | null {
+    this.db
+      .prepare(
+        `UPDATE couples
+         SET group_chat_id = NULL,
+             group_message_id = NULL,
+             updated_at = datetime('now')
+         WHERE id = ?`
+      )
+      .run(coupleId);
+    return this.findById(coupleId);
+  }
+
+  updateGroupMessageAnchor(coupleId: number, groupChatId: number, messageId: number): void {
+    this.db
+      .prepare(
+        `UPDATE couples
+         SET group_chat_id = ?,
+             group_message_id = ?,
+             updated_at = datetime('now')
+         WHERE id = ?`
+      )
+      .run(groupChatId, messageId, coupleId);
+  }
+
+  toggleAutoDeleteGroupAnswers(coupleId: number): CoupleRecord | null {
+    this.db
+      .prepare(
+        `UPDATE couples
+         SET auto_delete_group_answers = CASE WHEN auto_delete_group_answers = 1 THEN 0 ELSE 1 END,
+             updated_at = datetime('now')
+         WHERE id = ?`
+      )
+      .run(coupleId);
+    return this.findById(coupleId);
   }
 
   ensurePreconfiguredCouple(user1Id: number, user2Id: number): CoupleRecord {
@@ -175,7 +289,6 @@ export class CouplesRepository {
 
       let couple = existing;
       if (!couple) {
-        // Only auto-create if neither user is already in another active couple
         const u1Active = this.findActiveCoupleForUser(user1Id);
         const u2Active = this.findActiveCoupleForUser(user2Id);
         if (u1Active) return u1Active;
@@ -193,7 +306,6 @@ export class CouplesRepository {
         couple = this.findById(Number(res.lastInsertRowid))!;
       }
 
-      // Backfill legacy sessions created before couples table existed
       this.db
         .prepare(
           `UPDATE sessions
@@ -217,12 +329,15 @@ export class CouplesRepository {
       this.db
         .prepare(
           `UPDATE couples
-           SET status = 'unpaired', invite_code = NULL, updated_at = datetime('now')
+           SET status = 'unpaired',
+               invite_code = NULL,
+               group_chat_id = NULL,
+               group_message_id = NULL,
+               updated_at = datetime('now')
            WHERE id = ?`
         )
         .run(couple.id);
 
-      // Cancel any ongoing sessions for this couple
       this.db
         .prepare(
           `UPDATE sessions
@@ -238,7 +353,6 @@ export class CouplesRepository {
           couple.user_1_id
         );
 
-      // Clear user states for both partners
       this.db
         .prepare(
           `UPDATE user_states

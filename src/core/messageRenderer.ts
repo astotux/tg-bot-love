@@ -1,11 +1,17 @@
 import { Api, GrammyError } from 'grammy';
 import { Repositories } from '../database/repositories/index.js';
-import { RenderedView, SessionRecord } from '../types/index.js';
+import { CoupleRecord, RenderedView, SessionRecord } from '../types/index.js';
 import { logger } from '../utils/logger.js';
 
 export interface RenderTargetOptions {
   session?: SessionRecord | null;
   fallbackChatId?: number;
+  forceNewMessage?: boolean;
+}
+
+export interface GroupRenderOptions {
+  couple?: CoupleRecord | null;
+  session?: SessionRecord | null;
   forceNewMessage?: boolean;
 }
 
@@ -65,6 +71,34 @@ export class MessageRenderer {
     }
   }
 
+  private resolveGroupAnchor(
+    groupChatId: number,
+    couple?: CoupleRecord | null,
+    session?: SessionRecord | null
+  ): number | null {
+    if (session && session.group_chat_id === groupChatId && session.group_message_id) {
+      return session.group_message_id;
+    }
+    if (couple && couple.group_chat_id === groupChatId && couple.group_message_id) {
+      return couple.group_message_id;
+    }
+    return null;
+  }
+
+  private saveGroupAnchor(
+    groupChatId: number,
+    messageId: number,
+    couple?: CoupleRecord | null,
+    session?: SessionRecord | null
+  ): void {
+    if (couple) {
+      this.repos.couples.updateGroupMessageAnchor(couple.id, groupChatId, messageId);
+    }
+    if (session) {
+      this.repos.sessions.updateGroupMessageAnchor(session.id, groupChatId, messageId);
+    }
+  }
+
   async renderForUser(
     api: Api,
     userId: number,
@@ -115,6 +149,52 @@ export class MessageRenderer {
       }
       logger.error('Failed to send message to user', { userId, err });
       throw err;
+    }
+  }
+
+  async renderToGroup(
+    api: Api,
+    groupChatId: number,
+    view: RenderedView,
+    options: GroupRenderOptions = {}
+  ): Promise<{ chatId: number; messageId: number } | null> {
+    const { couple = null, session = null, forceNewMessage = false } = options;
+    const parseMode = view.parseMode ?? 'HTML';
+    const anchorMessageId = forceNewMessage
+      ? null
+      : this.resolveGroupAnchor(groupChatId, couple, session);
+
+    if (anchorMessageId) {
+      try {
+        await api.editMessageText(groupChatId, anchorMessageId, view.text, {
+          reply_markup: view.replyMarkup,
+          parse_mode: parseMode,
+        });
+        this.saveGroupAnchor(groupChatId, anchorMessageId, couple, session);
+        return { chatId: groupChatId, messageId: anchorMessageId };
+      } catch (err) {
+        if (isMessageNotModifiedError(err)) {
+          this.saveGroupAnchor(groupChatId, anchorMessageId, couple, session);
+          return { chatId: groupChatId, messageId: anchorMessageId };
+        }
+        logger.warn('Could not edit group anchored message, sending a new one', {
+          groupChatId,
+          messageId: anchorMessageId,
+          err,
+        });
+      }
+    }
+
+    try {
+      const sent = await api.sendMessage(groupChatId, view.text, {
+        reply_markup: view.replyMarkup,
+        parse_mode: parseMode,
+      });
+      this.saveGroupAnchor(groupChatId, sent.message_id, couple, session);
+      return { chatId: sent.chat.id, messageId: sent.message_id };
+    } catch (err) {
+      logger.error('Failed to send message to group chat', { groupChatId, err });
+      return null;
     }
   }
 }

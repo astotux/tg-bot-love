@@ -6,7 +6,11 @@ import { IntimateNightViewData } from './service.js';
 const PREFIX = 'game:intimate_night';
 
 export class IntimateNightRenderer {
-  render(data: IntimateNightViewData, viewerTelegramId: number): RenderedView {
+  render(
+    data: IntimateNightViewData,
+    viewerTelegramId: number,
+    isGroupView = false
+  ): RenderedView {
     const { session } = data;
 
     if (session.status === 'selecting_level') {
@@ -32,7 +36,13 @@ export class IntimateNightRenderer {
       return this.renderReveal(data);
     }
 
-    return this.renderQuestion(data, viewerTelegramId, user1Answered, user2Answered);
+    return this.renderQuestion(
+      data,
+      viewerTelegramId,
+      user1Answered,
+      user2Answered,
+      isGroupView
+    );
   }
 
   private renderLevelSelect(data: IntimateNightViewData): RenderedView {
@@ -64,7 +74,8 @@ export class IntimateNightRenderer {
     data: IntimateNightViewData,
     viewerTelegramId: number,
     user1Answered: boolean,
-    user2Answered: boolean
+    user2Answered: boolean,
+    isGroupView: boolean
   ): RenderedView {
     const { session, question, user1, user2 } = data;
     const levelBadge = session.level ? formatLevelBadge(session.level) : '🌙';
@@ -75,10 +86,6 @@ export class IntimateNightRenderer {
     const status2 = user2Answered
       ? `❤️ ${escapeHtml(user2.display_name)} — ответ получен`
       : `⏳ ${escapeHtml(user2.display_name)} — ожидаем ответ`;
-
-    const viewerHasAnswered =
-      (viewerTelegramId === session.user_1_id && user1Answered) ||
-      (viewerTelegramId === session.user_2_id && user2Answered);
 
     const lines = [
       '🌙 <b>НАША ИНТИМНАЯ НОЧЬ</b>',
@@ -94,15 +101,29 @@ export class IntimateNightRenderer {
       status2,
     ];
 
-    if (viewerHasAnswered) {
-      lines.push('', '<i>Ваш ответ сохранён и скрыт до ответа партнёра.</i>');
-    }
-
     const kb = new InlineKeyboard();
-    if (viewerHasAnswered) {
-      kb.text('🔄 Изменить мой ответ', `${PREFIX}:edit`).row();
+
+    if (isGroupView) {
+      lines.push(
+        '',
+        '<i>Нажмите «✍️ Ответить» или сделайте Reply на это сообщение, чтобы ответить.</i>'
+      );
+      kb.text('✍️ Ответить', `${PREFIX}:ans`);
+      if (user1Answered || user2Answered) {
+        kb.text('🔄 Изменить мой ответ', `${PREFIX}:edit`);
+      }
+      kb.row();
     } else {
-      kb.text('✍️ Ответить', `${PREFIX}:ans`).row();
+      const viewerHasAnswered =
+        (viewerTelegramId === session.user_1_id && user1Answered) ||
+        (viewerTelegramId === session.user_2_id && user2Answered);
+
+      if (viewerHasAnswered) {
+        lines.push('', '<i>Ваш ответ сохранён и скрыт до ответа партнёра.</i>');
+        kb.text('🔄 Изменить мой ответ', `${PREFIX}:edit`).row();
+      } else {
+        kb.text('✍️ Ответить', `${PREFIX}:ans`).row();
+      }
     }
 
     kb.text('⏭ Пропустить вопрос', `${PREFIX}:skip`)
@@ -217,13 +238,15 @@ export class IntimateNightRenderer {
 
   renderConfirmOverwritePrompt(
     data: IntimateNightViewData,
-    hasPendingNewText: boolean
+    hasPendingNewText: boolean,
+    actorName?: string
   ): RenderedView {
     const { question } = data;
     const questionText = question ? `«${escapeHtml(question.question_text)}»` : '';
+    const who = actorName ? `<b>${escapeHtml(actorName)}</b>: ` : '';
     const promptLine = hasPendingNewText
-      ? 'У вас уже есть сохранённый ответ на этот вопрос. Заменить его новым текстом?'
-      : 'У вас уже есть сохранённый ответ на этот вопрос. Хотите перезаписать его?';
+      ? `${who}у вас уже есть сохранённый ответ на этот вопрос. Заменить его новым текстом?`
+      : `${who}у вас уже есть сохранённый ответ на этот вопрос. Хотите перезаписать его?`;
 
     const text = [
       '⚠️ <b>ПОДТВЕРЖДЕНИЕ ИЗМЕНЕНИЯ</b>',

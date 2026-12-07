@@ -36,6 +36,9 @@ export interface CoupleRecord {
   user_2_id: number | null;
   invite_code: string | null;
   status: CoupleStatus;
+  group_chat_id: number | null;
+  group_message_id: number | null;
+  auto_delete_group_answers: number;
   created_at: string;
   updated_at: string;
 }
@@ -56,6 +59,8 @@ export interface SessionRecord {
   user_1_message_id: number | null;
   user_2_chat_id: number | null;
   user_2_message_id: number | null;
+  group_chat_id: number | null;
+  group_message_id: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -118,6 +123,8 @@ export interface GameContext {
   actorTelegramId: number;
   coupleIds: [number, number];
   session: SessionRecord | null;
+  isGroupChat?: boolean;
+  isReplyAnswer?: boolean;
   callbackData?: string;
   messageText?: string;
 }
@@ -150,6 +157,6 @@ export interface GameModule {
   /** Handle incoming text message when user has an active state for this game */
   handleMessage(ctx: GameContext, text: string): Promise<GameActionResult>;
 
-  /** Render the current game screen for a specific partner */
-  render(session: SessionRecord, viewerTelegramId: number): RenderedView;
+  /** Render the current game screen for a specific partner (or shared group view when viewerTelegramId === 0) */
+  render(session: SessionRecord, viewerTelegramId: number, isGroupView?: boolean): RenderedView;
 }

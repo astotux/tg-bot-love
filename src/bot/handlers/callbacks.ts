@@ -1,4 +1,5 @@
 import { Bot, Context } from 'grammy';
+import { isGroupChatType } from '../../core/accessControl.js';
 import { buildGamesMenuView } from '../../keyboards/gameMenu.js';
 import { buildMainMenuView } from '../../keyboards/mainMenu.js';
 import { isValidCallbackData, parsePositiveInt } from '../../utils/helpers.js';
@@ -12,17 +13,18 @@ import {
   buildStatsView,
   buildUnpairConfirmView,
 } from '../views.js';
-import { renderOnboardingForUser } from './pairing.js';
+import { renderOnboardingForUser, renderViewInContext } from './pairing.js';
 import { HandlerDeps } from './start.js';
 
 const HISTORY_PAGE_SIZE = 5;
 
 export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): void {
-  const { repos, accessControl, sessionManager, gameManager, renderer } = deps;
+  const { repos, accessControl, sessionManager, gameManager } = deps;
 
   bot.on('callback_query:data', async (ctx) => {
     const userId = ctx.from.id;
     const chatId = ctx.chat?.id ?? userId;
+    const isGroupChat = isGroupChatType(ctx.chat?.type);
     const data = ctx.callbackQuery.data;
 
     if (!isValidCallbackData(data)) {
@@ -40,19 +42,34 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
 
         if (action === 'invite' || action === 'refresh') {
           repos.userStates.clear(userId);
-          const res = repos.couples.createOrRefreshInvite(userId, action === 'refresh');
+          const res = repos.couples.createOrRefreshInvite(
+            userId,
+            action === 'refresh',
+            isGroupChat ? chatId : undefined
+          );
           if (!res.ok) {
+            if (res.reason === 'group_taken_by_other') {
+              await ctx.answerCallbackQuery({
+                text: 'Эта беседа уже привязана к другой паре.',
+                show_alert: true,
+              });
+              return;
+            }
+            const couple = accessControl.getActiveCouple(userId);
             const ongoing = sessionManager.getOngoingSession(userId);
             const gameName = ongoing ? gameManager.getModule(ongoing.game_key)?.name : undefined;
-            await renderer.renderForUser(ctx.api, userId, buildMainMenuView(ongoing, gameName), {
-              session: ongoing,
-              fallbackChatId: chatId,
-            });
+            await renderViewInContext(
+              ctx.api,
+              deps,
+              { isGroupChat, chatId, userId, couple, session: ongoing },
+              buildMainMenuView(ongoing, gameName)
+            );
             await ctx.answerCallbackQuery({ text: 'Вы уже в паре!' });
             return;
           }
 
           await renderOnboardingForUser(ctx.api, deps, userId, chatId, {
+            isGroupChat,
             botUsername: ctx.me?.username,
           });
           await ctx.answerCallbackQuery(
@@ -65,6 +82,7 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
           repos.userStates.clear(userId);
           repos.couples.cancelPendingInvite(userId);
           await renderOnboardingForUser(ctx.api, deps, userId, chatId, {
+            isGroupChat,
             botUsername: ctx.me?.username,
           });
           await ctx.answerCallbackQuery({ text: 'Приглашение отменено.' });
@@ -79,49 +97,95 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
             });
             return;
           }
-          repos.userStates.set(userId, 'awaiting_pair_code', null, null);
-          await renderer.renderForUser(ctx.api, userId, buildEnterPairCodeView(), {
-            fallbackChatId: chatId,
-          });
-          await ctx.answerCallbackQuery();
+          repos.userStates.set(
+            userId,
+            'awaiting_pair_code',
+            null,
+            isGroupChat ? JSON.stringify({ groupChatId: chatId }) : null
+          );
+          await renderViewInContext(
+            ctx.api,
+            deps,
+            { isGroupChat, chatId, userId },
+            buildEnterPairCodeView()
+          );
+          await ctx.answerCallbackQuery(
+            isGroupChat ? { text: 'Отправьте 6-значный код в беседу.' } : undefined
+          );
           return;
         }
 
         if (action === 'back') {
           repos.userStates.clear(userId);
           await renderOnboardingForUser(ctx.api, deps, userId, chatId, {
+            isGroupChat,
             botUsername: ctx.me?.username,
           });
           await ctx.answerCallbackQuery();
           return;
         }
 
+        if (action === 'unbind_group') {
+          const couple = accessControl.getActiveCouple(userId);
+          if (!couple) {
+            await ctx.answerCallbackQuery();
+            return;
+          }
+          const updated = repos.couples.unbindGroupChat(couple.id) ?? couple;
+          const counts = repos.questions.countByLevel('intimate_night');
+          await renderViewInContext(
+            ctx.api,
+            deps,
+            { isGroupChat, chatId, userId, couple: updated },
+            buildSettingsView(repos, updated, userId, counts)
+          );
+          await ctx.answerCallbackQuery({ text: 'Беседа отвязана. Можно играть в личных чатах.' });
+          return;
+        }
+
         if (action === 'unpair_ask') {
-          if (!accessControl.getActiveCouple(userId)) {
+          const couple = accessControl.getActiveCouple(userId);
+          if (!couple) {
             await renderOnboardingForUser(ctx.api, deps, userId, chatId, {
+              isGroupChat,
               botUsername: ctx.me?.username,
             });
             await ctx.answerCallbackQuery();
             return;
           }
-          await renderer.renderForUser(ctx.api, userId, buildUnpairConfirmView(), {
-            fallbackChatId: chatId,
-          });
+          await renderViewInContext(
+            ctx.api,
+            deps,
+            { isGroupChat, chatId, userId, couple },
+            buildUnpairConfirmView()
+          );
           await ctx.answerCallbackQuery();
           return;
         }
 
         if (action === 'unpair_yes') {
           const unpaired = repos.couples.unpairUser(userId);
-          if (unpaired) {
+          if (isGroupChat) {
+            await renderOnboardingForUser(ctx.api, deps, userId, chatId, {
+              isGroupChat: true,
+              botUsername: ctx.me?.username,
+              noticeText: 'Связь с парой разорвана.',
+            });
+          } else if (unpaired) {
             const members = [unpaired.user_1_id, unpaired.user_2_id].filter(
               (id): id is number => id !== null
             );
             for (const memberId of members) {
-              await renderOnboardingForUser(ctx.api, deps, memberId, memberId === userId ? chatId : memberId, {
-                botUsername: ctx.me?.username,
-                noticeText: memberId === userId ? undefined : 'Партнёр отвязался от пары.',
-              });
+              await renderOnboardingForUser(
+                ctx.api,
+                deps,
+                memberId,
+                memberId === userId ? chatId : memberId,
+                {
+                  botUsername: ctx.me?.username,
+                  noticeText: memberId === userId ? undefined : 'Партнёр отвязался от пары.',
+                }
+              );
             }
           } else {
             await renderOnboardingForUser(ctx.api, deps, userId, chatId, {
@@ -135,11 +199,12 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
 
       if (domain === 'menu') {
         const sub = parts[1];
-        const coupleIds = accessControl.getCoupleIds(userId);
+        let couple = accessControl.getActiveCouple(userId);
 
-        if (!coupleIds) {
+        if (!couple || couple.user_2_id === null) {
           repos.userStates.clear(userId);
           await renderOnboardingForUser(ctx.api, deps, userId, chatId, {
+            isGroupChat,
             botUsername: ctx.me?.username,
             noticeText: 'Сначала свяжитесь с партнёром по коду или ссылке.',
           });
@@ -147,15 +212,28 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
           return;
         }
 
+        if (isGroupChat && couple.group_chat_id !== chatId) {
+          const bindRes = repos.couples.bindGroupChat(couple.id, chatId);
+          if (!bindRes.ok) {
+            await ctx.answerCallbackQuery({
+              text: 'Эта беседа привязана к другой паре.',
+              show_alert: true,
+            });
+            return;
+          }
+          couple = bindRes.couple;
+        }
+
         if (sub === 'main') {
           repos.userStates.clear(userId);
           const ongoing = sessionManager.getOngoingSession(userId);
           const gameName = ongoing ? gameManager.getModule(ongoing.game_key)?.name : undefined;
-          const view = buildMainMenuView(ongoing, gameName);
-          await renderer.renderForUser(ctx.api, userId, view, {
-            session: ongoing,
-            fallbackChatId: chatId,
-          });
+          await renderViewInContext(
+            ctx.api,
+            deps,
+            { isGroupChat, chatId, userId, couple, session: ongoing },
+            buildMainMenuView(ongoing, gameName)
+          );
           await ctx.answerCallbackQuery();
           return;
         }
@@ -163,21 +241,31 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
         if (sub === 'games') {
           repos.userStates.clear(userId);
           const ongoing = sessionManager.getOngoingSession(userId);
-          const view = buildGamesMenuView(gameManager.getModules(), ongoing);
-          await renderer.renderForUser(ctx.api, userId, view, {
-            session: ongoing,
-            fallbackChatId: chatId,
-          });
+          await renderViewInContext(
+            ctx.api,
+            deps,
+            { isGroupChat, chatId, userId, couple, session: ongoing },
+            buildGamesMenuView(gameManager.getModules(), ongoing)
+          );
           await ctx.answerCallbackQuery();
           return;
         }
 
         if (sub === 'resume') {
           repos.userStates.clear(userId);
-          const rendered = await gameManager.renderOngoingSessionForUser(ctx.api, userId, chatId);
+          const rendered = await gameManager.renderOngoingSessionForUser(
+            ctx.api,
+            userId,
+            chatId,
+            isGroupChat
+          );
           if (!rendered) {
-            const view = buildMainMenuView(null);
-            await renderer.renderForUser(ctx.api, userId, view, { fallbackChatId: chatId });
+            await renderViewInContext(
+              ctx.api,
+              deps,
+              { isGroupChat, chatId, userId, couple },
+              buildMainMenuView(null)
+            );
             await ctx.answerCallbackQuery({ text: 'Активная сессия не найдена.' });
             return;
           }
@@ -191,9 +279,16 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
             await ctx.answerCallbackQuery({ text: 'Не указана игра.' });
             return;
           }
-          const { result, unpaired } = await gameManager.startGame(ctx.api, gameKey, userId, chatId);
+          const { result, unpaired } = await gameManager.startGame(
+            ctx.api,
+            gameKey,
+            userId,
+            chatId,
+            isGroupChat
+          );
           if (unpaired) {
             await renderOnboardingForUser(ctx.api, deps, userId, chatId, {
+              isGroupChat,
               botUsername: ctx.me?.username,
             });
           }
@@ -205,10 +300,13 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
 
         if (sub === 'stats') {
           repos.userStates.clear(userId);
-          const stats = repos.history.getStats(coupleIds[0], coupleIds[1]);
-          await renderer.renderForUser(ctx.api, userId, buildStatsView(stats), {
-            fallbackChatId: chatId,
-          });
+          const stats = repos.history.getStats(couple.user_1_id, couple.user_2_id!);
+          await renderViewInContext(
+            ctx.api,
+            deps,
+            { isGroupChat, chatId, userId, couple },
+            buildStatsView(stats)
+          );
           await ctx.answerCallbackQuery();
           return;
         }
@@ -217,16 +315,16 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
           repos.userStates.clear(userId);
           const page = parsePositiveInt(parts[2]) ?? (parts[2] === '0' ? 0 : 0);
           const { items, total } = repos.history.listCompletedHistory(
-            coupleIds[0],
-            coupleIds[1],
+            couple.user_1_id,
+            couple.user_2_id!,
             HISTORY_PAGE_SIZE,
             page * HISTORY_PAGE_SIZE
           );
-          await renderer.renderForUser(
+          await renderViewInContext(
             ctx.api,
-            userId,
-            buildHistoryListView(items, total, page, HISTORY_PAGE_SIZE),
-            { fallbackChatId: chatId }
+            deps,
+            { isGroupChat, chatId, userId, couple },
+            buildHistoryListView(items, total, page, HISTORY_PAGE_SIZE)
           );
           await ctx.answerCallbackQuery();
           return;
@@ -235,11 +333,11 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
         if (sub === 'settings') {
           repos.userStates.clear(userId);
           const counts = repos.questions.countByLevel('intimate_night');
-          await renderer.renderForUser(
+          await renderViewInContext(
             ctx.api,
-            userId,
-            buildSettingsView(repos, coupleIds, userId, counts),
-            { fallbackChatId: chatId }
+            deps,
+            { isGroupChat, chatId, userId, couple },
+            buildSettingsView(repos, couple, userId, counts)
           );
           await ctx.answerCallbackQuery();
           return;
@@ -261,21 +359,23 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
           return;
         }
 
+        const couple = accessControl.getActiveCouple(userId);
         const rounds = repos.history.getSessionRoundDetails(session.id);
-        await renderer.renderForUser(
+        await renderViewInContext(
           ctx.api,
-          userId,
-          buildHistoryDetailView(session.id, rounds, roundIdx),
-          { fallbackChatId: chatId }
+          deps,
+          { isGroupChat, chatId, userId, couple },
+          buildHistoryDetailView(session.id, rounds, roundIdx)
         );
         await ctx.answerCallbackQuery();
         return;
       }
 
       if (domain === 'settings') {
-        const coupleIds = accessControl.getCoupleIds(userId);
-        if (!coupleIds) {
+        const couple = accessControl.getActiveCouple(userId);
+        if (!couple) {
           await renderOnboardingForUser(ctx.api, deps, userId, chatId, {
+            isGroupChat,
             botUsername: ctx.me?.username,
           });
           await ctx.answerCallbackQuery({ text: 'Сначала подключите партнёра.' });
@@ -284,22 +384,46 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
 
         if (parts[1] === 'rename') {
           repos.userStates.set(userId, 'awaiting_display_name', null, null);
-          await renderer.renderForUser(ctx.api, userId, buildRenamePromptView(), {
-            fallbackChatId: chatId,
-          });
-          await ctx.answerCallbackQuery();
+          await renderViewInContext(
+            ctx.api,
+            deps,
+            { isGroupChat, chatId, userId, couple },
+            buildRenamePromptView()
+          );
+          await ctx.answerCallbackQuery(
+            isGroupChat ? { text: 'Отправьте новое имя в беседу.' } : undefined
+          );
           return;
         }
+
         if (parts[1] === 'rename_cancel') {
           repos.userStates.clear(userId);
           const counts = repos.questions.countByLevel('intimate_night');
-          await renderer.renderForUser(
+          await renderViewInContext(
             ctx.api,
-            userId,
-            buildSettingsView(repos, coupleIds, userId, counts),
-            { fallbackChatId: chatId }
+            deps,
+            { isGroupChat, chatId, userId, couple },
+            buildSettingsView(repos, couple, userId, counts)
           );
           await ctx.answerCallbackQuery();
+          return;
+        }
+
+        if (parts[1] === 'toggle_autodelete') {
+          const updated = repos.couples.toggleAutoDeleteGroupAnswers(couple.id) ?? couple;
+          const counts = repos.questions.countByLevel('intimate_night');
+          await renderViewInContext(
+            ctx.api,
+            deps,
+            { isGroupChat, chatId, userId, couple: updated },
+            buildSettingsView(repos, updated, userId, counts)
+          );
+          await ctx.answerCallbackQuery({
+            text:
+              updated.auto_delete_group_answers === 1
+                ? 'Удаление ответов в беседе включено.'
+                : 'Удаление ответов в беседе выключено.',
+          });
           return;
         }
       }
@@ -321,20 +445,25 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
           args,
           userId,
           chatId,
-          data
+          data,
+          isGroupChat
         );
 
         if (result.unpaired) {
           await renderOnboardingForUser(ctx.api, deps, userId, chatId, {
+            isGroupChat,
             botUsername: ctx.me?.username,
           });
         } else if (result.returnToMainMenu) {
+          const couple = accessControl.getActiveCouple(userId);
           const ongoing = sessionManager.getOngoingSession(userId);
           const gameName = ongoing ? gameManager.getModule(ongoing.game_key)?.name : undefined;
-          await renderer.renderForUser(ctx.api, userId, buildMainMenuView(ongoing, gameName), {
-            session: ongoing,
-            fallbackChatId: chatId,
-          });
+          await renderViewInContext(
+            ctx.api,
+            deps,
+            { isGroupChat, chatId, userId, couple, session: ongoing },
+            buildMainMenuView(ongoing, gameName)
+          );
         }
 
         await ctx.answerCallbackQuery(

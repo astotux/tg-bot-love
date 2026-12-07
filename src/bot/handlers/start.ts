@@ -1,12 +1,12 @@
 import { Bot, Context } from 'grammy';
-import { AccessControl } from '../../core/accessControl.js';
+import { AccessControl, isGroupChatType } from '../../core/accessControl.js';
 import { GameManager } from '../../core/gameManager.js';
 import { MessageRenderer } from '../../core/messageRenderer.js';
 import { SessionManager } from '../../core/sessionManager.js';
 import { Repositories } from '../../database/repositories/index.js';
 import { buildMainMenuView } from '../../keyboards/mainMenu.js';
 import { buildHelpView, buildStatsView } from '../views.js';
-import { attemptJoinWithCode, renderOnboardingForUser } from './pairing.js';
+import { attemptJoinWithCode, renderOnboardingForUser, renderViewInContext } from './pairing.js';
 
 export interface HandlerDeps {
   repos: Repositories;
@@ -26,11 +26,14 @@ export function registerCommandHandlers(bot: Bot<Context>, deps: HandlerDeps): v
   ): Promise<void> => {
     const userId = ctx.from!.id;
     const chatId = ctx.chat!.id;
+    const isGroupChat = isGroupChatType(ctx.chat?.type);
 
     repos.userStates.clear(userId);
-    const couple = accessControl.getActiveCouple(userId);
+    let couple = accessControl.getActiveCouple(userId);
+
     if (!couple) {
       await renderOnboardingForUser(ctx.api, deps, userId, chatId, {
+        isGroupChat,
         botUsername: ctx.me?.username,
         forceNewMessage,
         noticeText,
@@ -38,25 +41,42 @@ export function registerCommandHandlers(bot: Bot<Context>, deps: HandlerDeps): v
       return;
     }
 
+    if (isGroupChat && couple.group_chat_id !== chatId) {
+      const bindRes = repos.couples.bindGroupChat(couple.id, chatId);
+      if (!bindRes.ok) {
+        await renderOnboardingForUser(ctx.api, deps, userId, chatId, {
+          isGroupChat: true,
+          botUsername: ctx.me?.username,
+          forceNewMessage,
+          noticeText: 'Эта беседа уже привязана к другой паре.',
+        });
+        return;
+      }
+      couple = bindRes.couple;
+    }
+
     const ongoing = sessionManager.getOngoingSession(userId);
     const gameName = ongoing ? gameManager.getModule(ongoing.game_key)?.name : undefined;
     const view = buildMainMenuView(ongoing, gameName);
 
-    await renderer.renderForUser(ctx.api, userId, view, {
-      session: ongoing,
-      fallbackChatId: chatId,
-      forceNewMessage,
-    });
+    await renderViewInContext(
+      ctx.api,
+      deps,
+      { isGroupChat, chatId, userId, couple, session: ongoing, forceNewMessage },
+      view
+    );
   };
 
   bot.command('start', async (ctx) => {
     const userId = ctx.from!.id;
     const chatId = ctx.chat!.id;
+    const isGroupChat = isGroupChatType(ctx.chat?.type);
     const payload = typeof ctx.match === 'string' ? ctx.match.trim() : '';
 
     if (payload.toLowerCase().startsWith('pair_')) {
       const code = payload.slice(5).trim();
       const joinRes = await attemptJoinWithCode(ctx.api, deps, userId, chatId, code, {
+        isGroupChat,
         forceNewMessageForActor: true,
       });
 
@@ -78,39 +98,52 @@ export function registerCommandHandlers(bot: Bot<Context>, deps: HandlerDeps): v
   bot.command('stats', async (ctx) => {
     const userId = ctx.from!.id;
     const chatId = ctx.chat!.id;
-    const coupleIds = accessControl.getCoupleIds(userId);
-    if (!coupleIds) {
+    const isGroupChat = isGroupChatType(ctx.chat?.type);
+    const couple = accessControl.getActiveCouple(userId);
+
+    if (!couple || couple.user_2_id === null) {
       await renderOnboardingForUser(ctx.api, deps, userId, chatId, {
+        isGroupChat,
         botUsername: ctx.me?.username,
         noticeText: 'Статистика станет доступна после подключения пары.',
       });
       return;
     }
 
-    const stats = repos.history.getStats(coupleIds[0], coupleIds[1]);
-    await renderer.renderForUser(ctx.api, userId, buildStatsView(stats), {
-      fallbackChatId: chatId,
-    });
+    const stats = repos.history.getStats(couple.user_1_id, couple.user_2_id);
+    await renderViewInContext(
+      ctx.api,
+      deps,
+      { isGroupChat, chatId, userId, couple },
+      buildStatsView(stats)
+    );
   });
 
   bot.command('help', async (ctx) => {
     const userId = ctx.from!.id;
     const chatId = ctx.chat!.id;
+    const isGroupChat = isGroupChatType(ctx.chat?.type);
+    const couple = accessControl.getActiveCouple(userId);
     const view = buildHelpView();
 
-    await renderer.renderForUser(ctx.api, userId, view, {
-      fallbackChatId: chatId,
-    });
+    await renderViewInContext(
+      ctx.api,
+      deps,
+      { isGroupChat, chatId, userId, couple },
+      view
+    );
   });
 
   bot.command('cancel', async (ctx) => {
     const userId = ctx.from!.id;
     const chatId = ctx.chat!.id;
+    const isGroupChat = isGroupChatType(ctx.chat?.type);
     const couple = accessControl.getActiveCouple(userId);
 
     if (!couple) {
       repos.userStates.clear(userId);
       await renderOnboardingForUser(ctx.api, deps, userId, chatId, {
+        isGroupChat,
         botUsername: ctx.me?.username,
       });
       return;
@@ -119,6 +152,14 @@ export function registerCommandHandlers(bot: Bot<Context>, deps: HandlerDeps): v
     await sessionManager.runLockedForCouple(couple.id, async () => {
       const cancelled = sessionManager.cancelOngoingSession(userId);
       const view = buildMainMenuView(null);
+
+      if (isGroupChat) {
+        await renderer.renderToGroup(ctx.api, chatId, view, {
+          couple,
+          session: cancelled?.session ?? null,
+        });
+        return;
+      }
 
       if (cancelled && cancelled.couple.user_2_id !== null) {
         const members = [cancelled.couple.user_1_id, cancelled.couple.user_2_id];

@@ -96,17 +96,29 @@ let updateSeq = 1;
 function textUpdate(
   userId: number,
   text: string,
-  chatType: 'private' | 'group' = 'private'
+  chatType: 'private' | 'group' | 'channel' = 'private',
+  chatId?: number,
+  replyToMessageId?: number
 ): Update {
   const id = updateSeq++;
+  const resolvedChatId = chatId ?? (chatType === 'private' ? userId : -5000);
   return {
     update_id: id,
     message: {
       message_id: id,
       date: Math.floor(Date.now() / 1000),
-      chat: { id: chatType === 'private' ? userId : -5000, type: chatType },
+      chat: { id: resolvedChatId, type: chatType },
       from: { id: userId, is_bot: false, first_name: `User${userId}` },
       text,
+      reply_to_message: replyToMessageId
+        ? {
+            message_id: replyToMessageId,
+            date: Math.floor(Date.now() / 1000),
+            chat: { id: resolvedChatId, type: chatType },
+            from: { id: 999000, is_bot: true, first_name: 'CoupleBot' },
+            text: 'game',
+          }
+        : undefined,
       entities: text.startsWith('/')
         ? [{ offset: 0, length: text.split(' ')[0].length, type: 'bot_command' }]
         : undefined,
@@ -114,8 +126,15 @@ function textUpdate(
   } as Update;
 }
 
-function callbackUpdate(userId: number, data: string, messageId = 101): Update {
+function callbackUpdate(
+  userId: number,
+  data: string,
+  messageId = 101,
+  chatType: 'private' | 'group' = 'private',
+  chatId?: number
+): Update {
   const id = updateSeq++;
+  const resolvedChatId = chatId ?? (chatType === 'private' ? userId : -5000);
   return {
     update_id: id,
     callback_query: {
@@ -126,7 +145,7 @@ function callbackUpdate(userId: number, data: string, messageId = 101): Update {
       message: {
         message_id: messageId,
         date: Math.floor(Date.now() / 1000),
-        chat: { id: userId, type: 'private', first_name: `User${userId}` },
+        chat: { id: resolvedChatId, type: chatType, first_name: 'Chat' },
         text: 'anchor',
       },
     },
@@ -170,16 +189,91 @@ describe('Private Couple Telegram Bot E2E', () => {
     expect(dynamicConfig.user2Id).toBeUndefined();
   });
 
-  it('blocks non-private group chats', async () => {
+  it('ignores unsupported channel updates and blocks outsiders in bound groups', async () => {
+    const app = createBotApp(makeConfig(dbPath, true), db);
+    attachMockTelegramApi(app, calls);
+
+    await app.bot.handleUpdate(textUpdate(1001, '/start', 'channel', -7777));
+    expect(calls.length).toBe(0);
+
+    // Bind group -5000 to couple (1001, 2002)
+    await app.bot.handleUpdate(textUpdate(1001, '/start', 'group', -5000));
+    const callsBeforeOutsider = calls.length;
+
+    // Outsider 9999 sends message and clicks button in bound group -5000
+    await app.bot.handleUpdate(textUpdate(9999, 'привет всем', 'group', -5000));
+    await app.bot.handleUpdate(callbackUpdate(9999, 'menu:games', 101, 'group', -5000));
+
+    // Only answerCallbackQuery rejection, no message sent/edited
+    const newCalls = calls.slice(callsBeforeOutsider);
+    expect(newCalls.length).toBe(1);
+    expect(newCalls[0].method).toBe('answerCallbackQuery');
+    expect(String(newCalls[0].payload.text)).toContain('другой паре');
+  });
+
+  it('supports full group chat flow: pair by code, ignore casual chat, answer via Reply or button, and do not butt in during post-reveal discussion', async () => {
     const app = createBotApp(makeConfig(dbPath, false), db);
     attachMockTelegramApi(app, calls);
 
-    await app.bot.handleUpdate(textUpdate(1001, '/start', 'group'));
-    const groupReplies = calls.filter(
-      (c) => c.method === 'sendMessage' && c.payload.chat_id === -5000
-    );
-    expect(groupReplies.length).toBe(1);
-    expect(String(groupReplies[0].payload.text)).toContain('личных сообщениях');
+    const GROUP_ID = -9001;
+    app.repos.questions.insertQuestion('intimate_night', 'HOT', 'Горячий вопрос в беседе', true);
+
+    // 1. User 5001 starts in group -> invites -> User 5002 joins by 6-char code
+    await app.bot.handleUpdate(textUpdate(5001, '/start', 'group', GROUP_ID));
+    await app.bot.handleUpdate(callbackUpdate(5001, 'pair:invite', 101, 'group', GROUP_ID));
+    const inviteCode = app.repos.couples.findPendingInviteByCreator(5001)!.invite_code!;
+
+    await app.bot.handleUpdate(callbackUpdate(5002, 'pair:join', 101, 'group', GROUP_ID));
+    await app.bot.handleUpdate(textUpdate(5002, inviteCode, 'group', GROUP_ID));
+
+    const couple = app.accessControl.getActiveCouple(5001)!;
+    expect(couple.group_chat_id).toBe(GROUP_ID);
+
+    // 2. Casual chatter in group when no game is active -> bot does NOT react
+    const beforeChatter = calls.length;
+    await app.bot.handleUpdate(textUpdate(5001, 'как дела?', 'group', GROUP_ID));
+    await app.bot.handleUpdate(textUpdate(5002, 'всё супер!', 'group', GROUP_ID));
+    expect(calls.length).toBe(beforeChatter);
+
+    // 3. Start Intimate Night & choose HOT inside the group
+    await app.bot.handleUpdate(callbackUpdate(5001, 'menu:play:intimate_night', 101, 'group', GROUP_ID));
+    await app.bot.handleUpdate(callbackUpdate(5001, 'game:intimate_night:lvl:HOT', 101, 'group', GROUP_ID));
+
+    const session = app.sessionManager.getOngoingSession(5001)!;
+    const gameMsgId = session.group_message_id!;
+    expect(gameMsgId).toBeGreaterThan(0);
+
+    // 4. Casual message during active round WITHOUT pressing "Ответить" or replying -> ignored!
+    const beforeCasualMidRound = calls.length;
+    await app.bot.handleUpdate(textUpdate(5001, 'подожди секунду', 'group', GROUP_ID));
+    expect(calls.length).toBe(beforeCasualMidRound);
+
+    // 5. Partner 5001 answers directly via REPLY to the game message (no button press needed!)
+    await app.bot.handleUpdate(textUpdate(5001, 'Ответ через реплай', 'group', GROUP_ID, gameMsgId));
+
+    const afterReplyEdit = [...calls].reverse().find((c) => c.method === 'editMessageText')!;
+    expect(String(afterReplyEdit.payload.text)).toContain('ответ получен');
+    expect(String(afterReplyEdit.payload.text)).not.toContain('Ответ через реплай');
+    // Default auto-delete is OFF -> deleteMessage must NOT be called
+    expect(calls.some((c) => c.method === 'deleteMessage')).toBe(false);
+
+    // 6. Partner 5002 clicks "Ответить" -> question stays visible; then sends answer in group
+    await app.bot.handleUpdate(callbackUpdate(5002, 'game:intimate_night:ans', gameMsgId, 'group', GROUP_ID));
+    const afterAnsBtn = [...calls].reverse().find((c) => c.method === 'editMessageText')!;
+    expect(String(afterAnsBtn.payload.text)).toContain('Горячий вопрос в беседе');
+
+    await app.bot.handleUpdate(textUpdate(5002, 'Ответ через кнопку', 'group', GROUP_ID));
+
+    const revealEdit = [...calls].reverse().find((c) => c.method === 'editMessageText')!;
+    expect(String(revealEdit.payload.text)).toContain('НАШИ ОТВЕТЫ');
+    expect(String(revealEdit.payload.text)).toContain('Ответ через реплай');
+    expect(String(revealEdit.payload.text)).toContain('Ответ через кнопку');
+
+    // 7. After BOTH answered, replying to the game message or chatting while discussing -> bot must NOT butt in!
+    const beforeDiscussion = calls.length;
+    await app.bot.handleUpdate(textUpdate(5001, 'ого какой ответ!', 'group', GROUP_ID, gameMsgId));
+    await app.bot.handleUpdate(textUpdate(5002, 'ага, мне тоже понравилось', 'group', GROUP_ID));
+    expect(calls.length).toBe(beforeDiscussion);
   });
 
   it('supports invite link (6-char code), manual code join, single-use codes, unpairing, and strict couple isolation', async () => {

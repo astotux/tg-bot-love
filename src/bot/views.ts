@@ -5,7 +5,7 @@ import {
   HistoryListItem,
   HistoryRoundDetail,
 } from '../database/repositories/historyRepository.js';
-import { QuestionLevel, RenderedView } from '../types/index.js';
+import { CoupleRecord, QuestionLevel, RenderedView } from '../types/index.js';
 import { escapeHtml, formatDateTime, formatLevelBadge } from '../utils/helpers.js';
 
 export function buildOnboardingView(options?: {
@@ -244,21 +244,28 @@ export function buildHistoryDetailView(
 
 export function buildSettingsView(
   repos: Repositories,
-  coupleIds: [number, number],
+  couple: CoupleRecord,
   actorTelegramId: number,
   questionCounts: Record<QuestionLevel, number>
 ): RenderedView {
-  const u1 = repos.users.findByTelegramId(coupleIds[0]);
-  const u2 = repos.users.findByTelegramId(coupleIds[1]);
+  const u1 = repos.users.findByTelegramId(couple.user_1_id);
+  const u2 = couple.user_2_id ? repos.users.findByTelegramId(couple.user_2_id) : null;
   const actor = repos.users.findByTelegramId(actorTelegramId);
+
+  const groupStatus = couple.group_chat_id
+    ? `💬 Привязана (<code>${couple.group_chat_id}</code>)`
+    : '📱 Не привязана (игра в личке)';
+  const autoDeleteLabel = couple.auto_delete_group_answers === 1 ? 'Вкл' : 'Выкл';
 
   const text = [
     '⚙️ <b>НАСТРОЙКИ ПАРЫ</b>',
     '',
-    `👤 ${escapeHtml(u1?.display_name ?? 'Партнёр 1')} (<code>${coupleIds[0]}</code>)`,
-    `👤 ${escapeHtml(u2?.display_name ?? 'Партнёр 2')} (<code>${coupleIds[1]}</code>)`,
+    `👤 ${escapeHtml(u1?.display_name ?? 'Партнёр 1')} (<code>${couple.user_1_id}</code>)`,
+    `👤 ${escapeHtml(u2?.display_name ?? 'Партнёр 2')} (<code>${couple.user_2_id ?? '—'}</code>)`,
     '',
     `Ваше имя в играх: <b>${escapeHtml(actor?.display_name ?? 'Партнёр')}</b>`,
+    `Беседа пары: ${groupStatus}`,
+    `Удаление ответов в беседе: <b>${autoDeleteLabel}</b>`,
     '',
     '<b>Вопросы в базе (Наша интимная ночь):</b>',
     `• 🌸 EASY: ${questionCounts.EASY}`,
@@ -269,7 +276,14 @@ export function buildSettingsView(
   const kb = new InlineKeyboard()
     .text('✏️ Изменить моё имя', 'settings:rename')
     .row()
-    .text('💔 Отвязаться от пары', 'pair:unpair_ask')
+    .text(`🧹 Удалять ответы в беседе: ${autoDeleteLabel}`, 'settings:toggle_autodelete')
+    .row();
+
+  if (couple.group_chat_id !== null) {
+    kb.text('💬 Отвязать беседу', 'pair:unbind_group').row();
+  }
+
+  kb.text('💔 Отвязаться от пары', 'pair:unpair_ask')
     .row()
     .text('🏠 Главное меню', 'menu:main');
 

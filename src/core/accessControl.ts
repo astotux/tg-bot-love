@@ -3,7 +3,12 @@ import { Repositories } from '../database/repositories/index.js';
 import { CoupleRecord, SessionRecord } from '../types/index.js';
 import { logger } from '../utils/logger.js';
 
-export const PRIVATE_BOT_MESSAGE = 'Этот бот работает только в личных сообщениях.';
+export const PRIVATE_OR_GROUP_ONLY_MESSAGE =
+  'Бот работает только в личных сообщениях или привязанной беседе пары.';
+
+export function isGroupChatType(chatType?: string): boolean {
+  return chatType === 'group' || chatType === 'supergroup';
+}
 
 export class AccessControl {
   constructor(private readonly repos: Repositories) {}
@@ -17,6 +22,10 @@ export class AccessControl {
       return null;
     }
     return this.repos.couples.findActiveCoupleForUser(telegramId);
+  }
+
+  getActiveCoupleByGroupChat(groupChatId: number): CoupleRecord | null {
+    return this.repos.couples.findActiveByGroupChatId(groupChatId);
   }
 
   getCoupleIds(telegramId: number): [number, number] | null {
@@ -47,29 +56,45 @@ export class AccessControl {
   createMiddleware(): MiddlewareFn<Context> {
     return async (ctx, next) => {
       const userId = ctx.from?.id;
+      const chatId = ctx.chat?.id;
       const chatType = ctx.chat?.type;
 
-      // Only allow private chats with valid numeric Telegram user IDs
-      if (!this.isValidTelegramId(userId) || (chatType && chatType !== 'private')) {
-        logger.warn('Blocked non-private or invalid update', {
+      const allowedChatType =
+        !chatType || chatType === 'private' || isGroupChatType(chatType);
+
+      if (!this.isValidTelegramId(userId) || !allowedChatType) {
+        logger.warn('Blocked invalid user or unsupported chat type', {
           userId: userId ?? null,
           chatType: chatType ?? null,
           updateId: ctx.update.update_id,
         });
-
-        try {
-          if (ctx.callbackQuery) {
-            await ctx.answerCallbackQuery({
-              text: PRIVATE_BOT_MESSAGE,
-              show_alert: true,
-            });
-          } else if (ctx.chat?.id) {
-            await ctx.reply(PRIVATE_BOT_MESSAGE);
-          }
-        } catch (err) {
-          logger.debug('Failed to notify blocked chat', { err });
-        }
         return;
+      }
+
+      if (isGroupChatType(chatType) && chatId !== undefined) {
+        const boundCouple = this.repos.couples.findActiveByGroupChatId(chatId);
+        if (
+          boundCouple &&
+          boundCouple.user_1_id !== userId &&
+          boundCouple.user_2_id !== userId
+        ) {
+          logger.warn('Blocked outsider action in bound group chat', {
+            userId,
+            chatId,
+            updateId: ctx.update.update_id,
+          });
+          if (ctx.callbackQuery) {
+            try {
+              await ctx.answerCallbackQuery({
+                text: 'Эта беседа привязана к другой паре.',
+                show_alert: true,
+              });
+            } catch {
+              // ignore
+            }
+          }
+          return;
+        }
       }
 
       const defaultName = ctx.from?.first_name?.trim().slice(0, 32) || 'Партнёр';

@@ -33,7 +33,7 @@ export class IntimateNightGame implements GameModule {
     return this.handlers.handleMessage(ctx, text);
   }
 
-  render(session: SessionRecord, viewerTelegramId: number): RenderedView {
-    return this.handlers.render(session, viewerTelegramId);
+  render(session: SessionRecord, viewerTelegramId: number, isGroupView = false): RenderedView {
+    return this.handlers.render(session, viewerTelegramId, isGroupView);
   }
 }
