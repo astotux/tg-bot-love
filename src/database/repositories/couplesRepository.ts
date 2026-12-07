@@ -56,6 +56,18 @@ export class CouplesRepository {
     return row ?? null;
   }
 
+  findActiveByInlineMessageId(inlineMessageId: string): CoupleRecord | null {
+    const row = this.db
+      .prepare(
+        `SELECT * FROM couples
+         WHERE status = 'active' AND inline_message_id = ?
+         ORDER BY id DESC
+         LIMIT 1`
+      )
+      .get(inlineMessageId) as CoupleRecord | undefined;
+    return row ?? null;
+  }
+
   findPendingInviteByCreator(telegramId: number): CoupleRecord | null {
     const row = this.db
       .prepare(
@@ -261,6 +273,17 @@ export class CouplesRepository {
          WHERE id = ?`
       )
       .run(groupChatId, messageId, coupleId);
+  }
+
+  updateInlineMessageAnchor(coupleId: number, inlineMessageId: string): void {
+    this.db
+      .prepare(
+        `UPDATE couples
+         SET inline_message_id = ?,
+             updated_at = datetime('now')
+         WHERE id = ?`
+      )
+      .run(inlineMessageId, coupleId);
   }
 
   toggleAutoDeleteGroupAnswers(coupleId: number): CoupleRecord | null {

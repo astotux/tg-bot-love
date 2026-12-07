@@ -24,6 +24,7 @@ export async function renderViewInContext(
   deps: HandlerDeps,
   target: {
     isGroupChat: boolean;
+    inlineMessageId?: string;
     chatId: number;
     userId: number;
     couple?: CoupleRecord | null;
@@ -32,6 +33,14 @@ export async function renderViewInContext(
   },
   view: RenderedView
 ): Promise<void> {
+  if (target.inlineMessageId) {
+    await deps.renderer.renderToInline(api, target.inlineMessageId, view, {
+      couple: target.couple,
+      session: target.session,
+    });
+    return;
+  }
+
   if (target.isGroupChat) {
     await deps.renderer.renderToGroup(api, target.chatId, view, {
       couple: target.couple,
@@ -55,6 +64,7 @@ export async function renderOnboardingForUser(
   chatId: number,
   options?: {
     isGroupChat?: boolean;
+    inlineMessageId?: string;
     botUsername?: string;
     forceNewMessage?: boolean;
     noticeText?: string;
@@ -72,6 +82,7 @@ export async function renderOnboardingForUser(
     deps,
     {
       isGroupChat: Boolean(options?.isGroupChat),
+      inlineMessageId: options?.inlineMessageId,
       chatId,
       userId,
       couple: pending,
@@ -87,7 +98,11 @@ export async function attemptJoinWithCode(
   userId: number,
   chatId: number,
   rawCode: string,
-  options?: { isGroupChat?: boolean; forceNewMessageForActor?: boolean }
+  options?: {
+    isGroupChat?: boolean;
+    inlineMessageId?: string;
+    forceNewMessageForActor?: boolean;
+  }
 ): Promise<{ joined: true } | { joined: false; errorText: string }> {
   const isGroup = Boolean(options?.isGroupChat);
   const res = deps.repos.couples.joinByInviteCode(userId, rawCode, isGroup ? chatId : undefined);
@@ -102,6 +117,13 @@ export async function attemptJoinWithCode(
   }
 
   const mainView = buildMainMenuView(null);
+
+  if (options?.inlineMessageId) {
+    await deps.renderer.renderToInline(api, options.inlineMessageId, mainView, {
+      couple,
+    });
+    return { joined: true };
+  }
 
   if (couple.group_chat_id !== null && (isGroup || couple.group_chat_id === chatId)) {
     await deps.renderer.renderToGroup(api, couple.group_chat_id, mainView, {

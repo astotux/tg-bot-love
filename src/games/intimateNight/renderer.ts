@@ -1,5 +1,5 @@
 import { InlineKeyboard } from 'grammy';
-import { RenderedView } from '../../types/index.js';
+import { RenderedView, RenderViewContext } from '../../types/index.js';
 import { escapeHtml, formatLevelBadge } from '../../utils/helpers.js';
 import { IntimateNightViewData } from './service.js';
 
@@ -9,7 +9,8 @@ export class IntimateNightRenderer {
   render(
     data: IntimateNightViewData,
     viewerTelegramId: number,
-    isGroupView = false
+    isGroupView = false,
+    renderCtx?: RenderViewContext
   ): RenderedView {
     const { session } = data;
 
@@ -40,7 +41,7 @@ export class IntimateNightRenderer {
     const user2Answered = data.answers.some((a) => a.user_id === session.user_2_id);
 
     if (user1Answered && user2Answered) {
-      return this.renderReveal(data);
+      return this.renderReveal(data, renderCtx);
     }
 
     return this.renderQuestion(
@@ -48,7 +49,8 @@ export class IntimateNightRenderer {
       viewerTelegramId,
       user1Answered,
       user2Answered,
-      isGroupView
+      isGroupView,
+      renderCtx
     );
   }
 
@@ -141,10 +143,13 @@ export class IntimateNightRenderer {
     viewerTelegramId: number,
     user1Answered: boolean,
     user2Answered: boolean,
-    isGroupView: boolean
+    isGroupView: boolean,
+    renderCtx?: RenderViewContext
   ): RenderedView {
     const { session, question, user1, user2 } = data;
     const levelBadge = session.level ? formatLevelBadge(session.level) : '🌙';
+    const isInlineView = Boolean(renderCtx?.isInlineView);
+    const botUsername = renderCtx?.botUsername;
 
     const status1 = user1Answered
       ? `❤️ ${escapeHtml(user1.display_name)} — ответ получен`
@@ -169,7 +174,13 @@ export class IntimateNightRenderer {
 
     const kb = new InlineKeyboard();
 
-    if (isGroupView) {
+    if (isInlineView && botUsername) {
+      lines.push(
+        '',
+        '<i>Нажмите «✍️ Ответить в боте», отправьте ответ там — эта карточка обновится сама.</i>'
+      );
+      kb.url('✍️ Ответить в боте', `https://t.me/${botUsername}?start=ans_${session.id}`).row();
+    } else if (isGroupView) {
       lines.push(
         '',
         '<i>Нажмите «✍️ Ответить» или сделайте Reply на это сообщение, чтобы ответить.</i>'
@@ -200,11 +211,13 @@ export class IntimateNightRenderer {
     return { text: lines.join('\n'), replyMarkup: kb, parseMode: 'HTML' };
   }
 
-  private renderReveal(data: IntimateNightViewData): RenderedView {
+  private renderReveal(data: IntimateNightViewData, renderCtx?: RenderViewContext): RenderedView {
     const { session, question, user1, user2, answers } = data;
     const levelText = session.level ? formatLevelBadge(session.level) : '';
     const answer1 = answers.find((a) => a.user_id === session.user_1_id)?.answer_text ?? '—';
     const answer2 = answers.find((a) => a.user_id === session.user_2_id)?.answer_text ?? '—';
+    const isInlineView = Boolean(renderCtx?.isInlineView);
+    const botUsername = renderCtx?.botUsername;
 
     const text = [
       '❤️ <b>НАШИ ОТВЕТЫ</b>',
@@ -221,10 +234,15 @@ export class IntimateNightRenderer {
 
     const kb = new InlineKeyboard()
       .text('🔥 Следующий вопрос', `${PREFIX}:next`)
-      .row()
-      .text('🔄 Изменить мой ответ', `${PREFIX}:edit`)
-      .row()
-      .text('🏁 Завершить игру', `${PREFIX}:finish`)
+      .row();
+
+    if (isInlineView && botUsername) {
+      kb.url('🔄 Изменить ответ в боте', `https://t.me/${botUsername}?start=ans_${session.id}`).row();
+    } else {
+      kb.text('🔄 Изменить мой ответ', `${PREFIX}:edit`).row();
+    }
+
+    kb.text('🏁 Завершить игру', `${PREFIX}:finish`)
       .text('🏠 Главное меню', 'menu:main');
 
     return { text, replyMarkup: kb, parseMode: 'HTML' };

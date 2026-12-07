@@ -13,6 +13,13 @@ import { AccessControl } from './accessControl.js';
 import { MessageRenderer } from './messageRenderer.js';
 import { SessionManager } from './sessionManager.js';
 
+export interface GameTargetContext {
+  isGroupChat?: boolean;
+  inlineMessageId?: string;
+  botUsername?: string;
+  forceNewPrivateMessage?: boolean;
+}
+
 export class GameManager {
   constructor(
     private readonly registry: GameRegistry,
@@ -39,10 +46,34 @@ export class GameManager {
       actorId?: number;
       actorChatId?: number;
       isGroupChat?: boolean;
+      inlineMessageId?: string;
+      botUsername?: string;
       moveGroupMessageToBottom?: boolean;
       preservePreviousIfRevealed?: boolean;
     }
   ): Promise<void> {
+    const targetInlineId =
+      options?.inlineMessageId ??
+      (session.inline_message_id && couple.inline_message_id === session.inline_message_id
+        ? session.inline_message_id
+        : undefined);
+
+    if (targetInlineId) {
+      const inlineView = module.render(session, 0, true, {
+        isGroupView: true,
+        isInlineView: true,
+        botUsername: options?.botUsername,
+      });
+      await this.renderer.renderToInline(api, targetInlineId, inlineView, {
+        couple,
+        session,
+      });
+      // If action originated directly in inline mode, do not also push to private chats
+      if (options?.inlineMessageId) {
+        return;
+      }
+    }
+
     const useGroupTarget =
       Boolean(options?.isGroupChat) ||
       (session.group_chat_id !== null && couple.group_chat_id === session.group_chat_id);
@@ -50,7 +81,10 @@ export class GameManager {
     if (useGroupTarget) {
       const targetGroupId = session.group_chat_id ?? couple.group_chat_id ?? options?.actorChatId;
       if (targetGroupId !== undefined && targetGroupId !== null) {
-        const groupView = module.render(session, 0, true);
+        const groupView = module.render(session, 0, true, {
+          isGroupView: true,
+          botUsername: options?.botUsername,
+        });
         const replaceMessage = Boolean(options?.moveGroupMessageToBottom);
         const deletePrevious = !(
           options?.preservePreviousIfRevealed && couple.keep_group_reveals === 1
@@ -65,9 +99,17 @@ export class GameManager {
       }
     }
 
+    // If session is primarily inline-anchored and the actor submitted via ?start=ans_ in private chat,
+    // avoid overwriting their private chat game board unless they have private message anchors
+    if (targetInlineId && !options?.inlineMessageId) {
+      return;
+    }
+
     const coupleIds: [number, number] = [session.user_1_id, session.user_2_id];
     for (const userId of coupleIds) {
-      const view = module.render(session, userId, false);
+      const view = module.render(session, userId, false, {
+        botUsername: options?.botUsername,
+      });
       await this.renderer.renderForUser(api, userId, view, {
         session,
         fallbackChatId: userId === options?.actorId ? options?.actorChatId : userId,
@@ -80,8 +122,11 @@ export class GameManager {
     gameKey: string,
     actorTelegramId: number,
     actorChatId?: number,
-    isGroupChat = false
+    target?: boolean | GameTargetContext
   ): Promise<{ result: GameActionResult; session: SessionRecord | null; unpaired?: boolean }> {
+    const targetCtx: GameTargetContext =
+      typeof target === 'boolean' ? { isGroupChat: target } : (target ?? {});
+
     return this.sessionManager.runLockedForUser(actorTelegramId, async () => {
       const couple = this.accessControl.getActiveCouple(actorTelegramId);
       if (!couple || couple.user_2_id === null) {
@@ -118,15 +163,22 @@ export class GameManager {
         actorTelegramId,
         coupleIds: [couple.user_1_id, couple.user_2_id],
         session: ongoing,
-        isGroupChat,
+        isGroupChat: targetCtx.isGroupChat,
+        isInlineMode: Boolean(targetCtx.inlineMessageId),
+        inlineMessageId: targetCtx.inlineMessageId,
+        botUsername: targetCtx.botUsername,
       };
 
       const result = await module.start(ctx);
       let updatedSession = this.getOngoingForCouple(couple);
 
-      if (
+      if (updatedSession && targetCtx.inlineMessageId) {
+        this.repos.sessions.updateInlineMessageAnchor(updatedSession.id, targetCtx.inlineMessageId);
+        this.repos.couples.updateInlineMessageAnchor(couple.id, targetCtx.inlineMessageId);
+        updatedSession = this.repos.sessions.findById(updatedSession.id);
+      } else if (
         updatedSession &&
-        isGroupChat &&
+        targetCtx.isGroupChat &&
         actorChatId !== undefined &&
         updatedSession.group_chat_id !== actorChatId
       ) {
@@ -140,7 +192,16 @@ export class GameManager {
         }
       }
 
-      await this.applyResult(api, module, couple, updatedSession, actorTelegramId, actorChatId, result, isGroupChat);
+      await this.applyResult(
+        api,
+        module,
+        couple,
+        updatedSession,
+        actorTelegramId,
+        actorChatId,
+        result,
+        targetCtx
+      );
       return { result, session: updatedSession };
     });
   }
@@ -153,8 +214,11 @@ export class GameManager {
     actorTelegramId: number,
     actorChatId?: number,
     rawCallbackData?: string,
-    isGroupChat = false
+    target?: boolean | GameTargetContext
   ): Promise<GameActionResult & { unpaired?: boolean }> {
+    const targetCtx: GameTargetContext =
+      typeof target === 'boolean' ? { isGroupChat: target } : (target ?? {});
+
     return this.sessionManager.runLockedForUser(actorTelegramId, async () => {
       const couple = this.accessControl.getActiveCouple(actorTelegramId);
       if (!couple || couple.user_2_id === null) {
@@ -170,9 +234,15 @@ export class GameManager {
         return { handled: false, alertText: 'Игровой модуль не найден.' };
       }
 
-      const session = this.getOngoingForCouple(couple);
+      let session = this.getOngoingForCouple(couple);
       if (session && !this.accessControl.canAccessSession(session, actorTelegramId)) {
         return { handled: false, alertText: 'Нет доступа к сессии.' };
+      }
+
+      if (session && targetCtx.inlineMessageId && session.inline_message_id !== targetCtx.inlineMessageId) {
+        this.repos.sessions.updateInlineMessageAnchor(session.id, targetCtx.inlineMessageId);
+        this.repos.couples.updateInlineMessageAnchor(couple.id, targetCtx.inlineMessageId);
+        session = this.repos.sessions.findById(session.id);
       }
 
       const ctx: GameContext = {
@@ -180,7 +250,10 @@ export class GameManager {
         actorTelegramId,
         coupleIds: [couple.user_1_id, couple.user_2_id],
         session,
-        isGroupChat,
+        isGroupChat: targetCtx.isGroupChat,
+        isInlineMode: Boolean(targetCtx.inlineMessageId),
+        inlineMessageId: targetCtx.inlineMessageId,
+        botUsername: targetCtx.botUsername,
         callbackData: rawCallbackData,
       };
 
@@ -189,7 +262,16 @@ export class GameManager {
         ? this.repos.sessions.findById(session.id)
         : this.getOngoingForCouple(couple);
 
-      await this.applyResult(api, module, couple, refreshed, actorTelegramId, actorChatId, result, isGroupChat);
+      await this.applyResult(
+        api,
+        module,
+        couple,
+        refreshed,
+        actorTelegramId,
+        actorChatId,
+        result,
+        targetCtx
+      );
       return result;
     });
   }
@@ -199,8 +281,13 @@ export class GameManager {
     actorTelegramId: number,
     actorChatId: number,
     text: string,
-    options?: { isGroupChat?: boolean; isReplyAnswer?: boolean }
-  ): Promise<{ handled: boolean; result?: GameActionResult; returnToMainMenu?: boolean }> {
+    options?: { isGroupChat?: boolean; isReplyAnswer?: boolean; botUsername?: string }
+  ): Promise<{
+    handled: boolean;
+    result?: GameActionResult;
+    returnToMainMenu?: boolean;
+    updatedInline?: boolean;
+  }> {
     return this.sessionManager.runLockedForUser(actorTelegramId, async () => {
       const couple = this.accessControl.getActiveCouple(actorTelegramId);
       if (!couple || couple.user_2_id === null) {
@@ -238,17 +325,27 @@ export class GameManager {
         session,
         isGroupChat,
         isReplyAnswer,
+        botUsername: options?.botUsername,
         messageText: text,
       };
 
       const result = await module.handleMessage(ctx, text);
       const refreshed = this.repos.sessions.findById(session.id);
 
-      await this.applyResult(api, module, couple, refreshed, actorTelegramId, actorChatId, result, isGroupChat);
+      await this.applyResult(api, module, couple, refreshed, actorTelegramId, actorChatId, result, {
+        isGroupChat,
+        botUsername: options?.botUsername,
+      });
+
+      const updatedInline = Boolean(
+        refreshed?.inline_message_id && couple.inline_message_id === refreshed.inline_message_id
+      );
+
       return {
         handled: result.handled,
         result,
         returnToMainMenu: result.returnToMainMenu,
+        updatedInline,
       };
     });
   }
@@ -257,17 +354,33 @@ export class GameManager {
     api: Api,
     actorTelegramId: number,
     actorChatId?: number,
-    isGroupChat = false,
+    target: boolean | GameTargetContext = false,
     replaceMessage = false
   ): Promise<boolean> {
+    const targetCtx: GameTargetContext =
+      typeof target === 'boolean' ? { isGroupChat: target } : target;
+
     const couple = this.accessControl.getActiveCouple(actorTelegramId);
     const session = this.sessionManager.getOngoingSession(actorTelegramId);
     if (!couple || !session) return false;
     const module = this.registry.get(session.game_key);
     if (!module) return false;
 
-    if (isGroupChat && actorChatId !== undefined) {
-      const view = module.render(session, 0, true);
+    if (targetCtx.inlineMessageId) {
+      const view = module.render(session, 0, true, {
+        isGroupView: true,
+        isInlineView: true,
+        botUsername: targetCtx.botUsername,
+      });
+      await this.renderer.renderToInline(api, targetCtx.inlineMessageId, view, { couple, session });
+      return true;
+    }
+
+    if (targetCtx.isGroupChat && actorChatId !== undefined) {
+      const view = module.render(session, 0, true, {
+        isGroupView: true,
+        botUsername: targetCtx.botUsername,
+      });
       await this.renderer.renderToGroup(api, actorChatId, view, {
         couple,
         session,
@@ -277,7 +390,9 @@ export class GameManager {
       return true;
     }
 
-    const view = module.render(session, actorTelegramId, false);
+    const view = module.render(session, actorTelegramId, false, {
+      botUsername: targetCtx.botUsername,
+    });
     await this.renderer.renderForUser(api, actorTelegramId, view, {
       session,
       fallbackChatId: actorChatId ?? actorTelegramId,
@@ -299,15 +414,24 @@ export class GameManager {
     actorTelegramId: number,
     actorChatId: number | undefined,
     result: GameActionResult,
-    isGroupChat: boolean
+    targetCtx: GameTargetContext
   ): Promise<void> {
+    const isGroupChat = Boolean(targetCtx.isGroupChat);
+    const inlineMessageId = targetCtx.inlineMessageId;
+
     if (result.actorView) {
-      if (isGroupChat && actorChatId !== undefined) {
+      if (inlineMessageId) {
+        await this.renderer.renderToInline(api, inlineMessageId, result.actorView, {
+          couple,
+          session,
+        });
+      } else if (isGroupChat && actorChatId !== undefined) {
         await this.renderer.renderToGroup(api, actorChatId, result.actorView, { couple, session });
       } else {
         await this.renderer.renderForUser(api, actorTelegramId, result.actorView, {
           session,
           fallbackChatId: actorChatId ?? actorTelegramId,
+          forceNewMessage: targetCtx.forceNewPrivateMessage,
         });
       }
       return;
@@ -322,12 +446,24 @@ export class GameManager {
         actorId: actorTelegramId,
         actorChatId,
         isGroupChat,
+        inlineMessageId,
+        botUsername: targetCtx.botUsername,
         moveGroupMessageToBottom: result.moveGroupMessageToBottom,
         preservePreviousIfRevealed: result.preservePreviousIfRevealed,
       });
     } else if (result.renderActorOnly) {
-      if (isGroupChat && actorChatId !== undefined) {
-        const view = module.render(session, 0, true);
+      if (inlineMessageId) {
+        const view = module.render(session, 0, true, {
+          isGroupView: true,
+          isInlineView: true,
+          botUsername: targetCtx.botUsername,
+        });
+        await this.renderer.renderToInline(api, inlineMessageId, view, { couple, session });
+      } else if (isGroupChat && actorChatId !== undefined) {
+        const view = module.render(session, 0, true, {
+          isGroupView: true,
+          botUsername: targetCtx.botUsername,
+        });
         const deletePrevious = !(
           result.preservePreviousIfRevealed && couple.keep_group_reveals === 1
         );
@@ -338,7 +474,9 @@ export class GameManager {
           deletePrevious,
         });
       } else {
-        const view: RenderedView = module.render(session, actorTelegramId, false);
+        const view: RenderedView = module.render(session, actorTelegramId, false, {
+          botUsername: targetCtx.botUsername,
+        });
         await this.renderer.renderForUser(api, actorTelegramId, view, {
           session,
           fallbackChatId: actorChatId ?? actorTelegramId,

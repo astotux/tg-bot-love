@@ -5,6 +5,7 @@ import { MessageRenderer } from '../../core/messageRenderer.js';
 import { SessionManager } from '../../core/sessionManager.js';
 import { Repositories } from '../../database/repositories/index.js';
 import { buildMainMenuView } from '../../keyboards/mainMenu.js';
+import { parsePositiveInt } from '../../utils/helpers.js';
 import { buildHelpView, buildStatsView } from '../views.js';
 import { attemptJoinWithCode, renderOnboardingForUser, renderViewInContext } from './pairing.js';
 
@@ -85,6 +86,26 @@ export function registerCommandHandlers(bot: Bot<Context>, deps: HandlerDeps): v
       }
 
       await showHome(ctx, true, joinRes.errorText);
+      return;
+    }
+
+    if (!isGroupChat && payload.toLowerCase().startsWith('ans_')) {
+      const sessionId = parsePositiveInt(payload.slice(4).trim());
+      const session = sessionId ? sessionManager.getAuthorizedSession(sessionId, userId) : null;
+      if (session && session.status === 'active') {
+        await gameManager.handleGameCallback(
+          ctx.api,
+          session.game_key,
+          'ans',
+          [],
+          userId,
+          chatId,
+          undefined,
+          { isGroupChat: false, botUsername: ctx.me?.username, forceNewPrivateMessage: true }
+        );
+        return;
+      }
+      await showHome(ctx, true, 'Активный раунд для ответа уже завершён.');
       return;
     }
 

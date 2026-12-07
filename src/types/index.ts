@@ -44,6 +44,7 @@ export interface CoupleRecord {
   keep_group_reveals: number;
   play_mode: PlayMode;
   play_mode_configured: number;
+  inline_message_id: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -67,6 +68,7 @@ export interface SessionRecord {
   user_2_message_id: number | null;
   group_chat_id: number | null;
   group_message_id: number | null;
+  inline_message_id: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -130,6 +132,9 @@ export interface GameContext {
   coupleIds: [number, number];
   session: SessionRecord | null;
   isGroupChat?: boolean;
+  isInlineMode?: boolean;
+  inlineMessageId?: string;
+  botUsername?: string;
   isReplyAnswer?: boolean;
   callbackData?: string;
   messageText?: string;
@@ -152,6 +157,12 @@ export interface GameActionResult {
   preservePreviousIfRevealed?: boolean;
 }
 
+export interface RenderViewContext {
+  isGroupView?: boolean;
+  isInlineView?: boolean;
+  botUsername?: string;
+}
+
 export interface GameModule {
   readonly id: string;
   readonly name: string;
@@ -167,6 +178,11 @@ export interface GameModule {
   /** Handle incoming text message when user has an active state for this game */
   handleMessage(ctx: GameContext, text: string): Promise<GameActionResult>;
 
-  /** Render the current game screen for a specific partner (or shared group view when viewerTelegramId === 0) */
-  render(session: SessionRecord, viewerTelegramId: number, isGroupView?: boolean): RenderedView;
+  /** Render the current game screen for a specific partner (or shared group/inline view) */
+  render(
+    session: SessionRecord,
+    viewerTelegramId: number,
+    isGroupView?: boolean,
+    renderCtx?: RenderViewContext
+  ): RenderedView;
 }

@@ -97,6 +97,31 @@ export class AccessControl {
         }
       }
 
+      const inlineMsgId = ctx.callbackQuery?.inline_message_id;
+      if (inlineMsgId) {
+        const boundCouple = this.repos.couples.findActiveByInlineMessageId(inlineMsgId);
+        if (
+          boundCouple &&
+          boundCouple.user_1_id !== userId &&
+          boundCouple.user_2_id !== userId
+        ) {
+          logger.warn('Blocked outsider callback on bound inline message', {
+            userId,
+            inlineMsgId,
+            updateId: ctx.update.update_id,
+          });
+          try {
+            await ctx.answerCallbackQuery({
+              text: 'Эта карточка принадлежит другой паре.',
+              show_alert: true,
+            });
+          } catch {
+            // ignore
+          }
+          return;
+        }
+      }
+
       const defaultName = ctx.from?.first_name?.trim().slice(0, 32) || 'Партнёр';
       this.repos.users.upsertUser(userId, defaultName);
 

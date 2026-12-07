@@ -50,6 +50,9 @@ function attachMockTelegramApi(
     calls.push({ method, payload: p });
 
     if (method === 'editMessageText') {
+      if (p.inline_message_id) {
+        return { ok: true, result: true } as never;
+      }
       const chatId = Number(p.chat_id);
       if (failEditOnceForUser?.has(chatId)) {
         failEditOnceForUser.delete(chatId);
@@ -660,5 +663,186 @@ describe('Private Couple Telegram Bot E2E', () => {
     const history = app.repos.history.listCompletedHistory(1001, 2002);
     expect(history.total).toBe(1);
     expect(history.items[0].summary).toContain('полных совпадений 1');
+  });
+
+  it('supports inline mode (@bot in 1-on-1 chat): invite accept, FantasyMatch voting, and IntimateNight via /start ans_', async () => {
+    const app = createBotApp(makeConfig(dbPath, false), db);
+    attachMockTelegramApi(app, calls);
+
+    app.repos.questions.insertQuestion('fantasy_match', 'HOT', 'Инлайн фантазия', true);
+    app.repos.questions.insertQuestion('intimate_night', 'EASY', 'Инлайн вопрос', true);
+
+    // 1. Unpaired user 7001 queries inline -> receives invite card
+    const iqId1 = `iq_${updateSeq++}`;
+    await app.bot.handleUpdate({
+      update_id: updateSeq++,
+      inline_query: {
+        id: iqId1,
+        from: { id: 7001, is_bot: false, first_name: 'Alice' },
+        query: '',
+        offset: '',
+      },
+    } as Update);
+
+    const iqAnswer1 = [...calls].reverse().find((c) => c.method === 'answerInlineQuery')!;
+    const iqResults1 = iqAnswer1.payload.results as Array<{ id: string }>;
+    expect(iqResults1.length).toBe(1);
+    expect(iqResults1[0].id).toMatch(/^invite_[A-Z0-9]{6}$/);
+    const code = iqResults1[0].id.replace('invite_', '');
+
+    // 2. Partner 7002 clicks "Принять приглашение" directly on the inline message
+    const INLINE_ID = 'INLINE_MSG_ABC';
+    await app.bot.handleUpdate({
+      update_id: updateSeq++,
+      callback_query: {
+        id: `cb_${updateSeq++}`,
+        from: { id: 7002, is_bot: false, first_name: 'Bob' },
+        chat_instance: 'ci_inline',
+        inline_message_id: INLINE_ID,
+        data: `pair:accept:${code}`,
+      },
+    } as Update);
+
+    const couple = app.accessControl.getActiveCouple(7001)!;
+    expect(couple.user_2_id).toBe(7002);
+    expect(couple.inline_message_id).toBe(INLINE_ID);
+
+    // 3. Outsider 9999 clicking on INLINE_ID is blocked
+    const beforeOutsider = calls.length;
+    await app.bot.handleUpdate({
+      update_id: updateSeq++,
+      callback_query: {
+        id: `cb_${updateSeq++}`,
+        from: { id: 9999, is_bot: false, first_name: 'Stranger' },
+        chat_instance: 'ci_inline',
+        inline_message_id: INLINE_ID,
+        data: 'menu:games',
+      },
+    } as Update);
+    const outsiderReply = calls.slice(beforeOutsider);
+    expect(outsiderReply.length).toBe(1);
+    expect(String(outsiderReply[0].payload.text)).toContain('другой паре');
+
+    // 4. Paired user 7001 queries inline -> gets menu and game cards
+    await app.bot.handleUpdate({
+      update_id: updateSeq++,
+      inline_query: {
+        id: `iq_${updateSeq++}`,
+        from: { id: 7001, is_bot: false, first_name: 'Alice' },
+        query: '',
+        offset: '',
+      },
+    } as Update);
+    const iqAnswer2 = [...calls].reverse().find((c) => c.method === 'answerInlineQuery')!;
+    const iqResults2 = iqAnswer2.payload.results as Array<{ id: string }>;
+    expect(iqResults2.some((r) => r.id === 'play_fantasy_match')).toBe(true);
+    expect(iqResults2.some((r) => r.id === 'play_intimate_night')).toBe(true);
+
+    // 5. Play FantasyMatch directly inside INLINE_ID
+    await app.bot.handleUpdate({
+      update_id: updateSeq++,
+      callback_query: {
+        id: `cb_${updateSeq++}`,
+        from: { id: 7001, is_bot: false, first_name: 'Alice' },
+        chat_instance: 'ci_inline',
+        inline_message_id: INLINE_ID,
+        data: 'menu:play:fantasy_match',
+      },
+    } as Update);
+    await app.bot.handleUpdate({
+      update_id: updateSeq++,
+      callback_query: {
+        id: `cb_${updateSeq++}`,
+        from: { id: 7001, is_bot: false, first_name: 'Alice' },
+        chat_instance: 'ci_inline',
+        inline_message_id: INLINE_ID,
+        data: 'game:fantasy_match:lvl:HOT',
+      },
+    } as Update);
+    await app.bot.handleUpdate({
+      update_id: updateSeq++,
+      callback_query: {
+        id: `cb_${updateSeq++}`,
+        from: { id: 7001, is_bot: false, first_name: 'Alice' },
+        chat_instance: 'ci_inline',
+        inline_message_id: INLINE_ID,
+        data: 'game:fantasy_match:vote:YES',
+      },
+    } as Update);
+    await app.bot.handleUpdate({
+      update_id: updateSeq++,
+      callback_query: {
+        id: `cb_${updateSeq++}`,
+        from: { id: 7002, is_bot: false, first_name: 'Bob' },
+        chat_instance: 'ci_inline',
+        inline_message_id: INLINE_ID,
+        data: 'game:fantasy_match:vote:YES',
+      },
+    } as Update);
+
+    const inlineReveal = [...calls]
+      .reverse()
+      .find((c) => c.method === 'editMessageText' && c.payload.inline_message_id === INLINE_ID)!;
+    expect(String(inlineReveal.payload.text)).toContain('ПОЛНОЕ СОВПАДЕНИЕ');
+
+    // Finish FantasyMatch, start IntimateNight (Online) inside INLINE_ID, and answer via /start ans_<id>
+    await app.bot.handleUpdate({
+      update_id: updateSeq++,
+      callback_query: {
+        id: `cb_${updateSeq++}`,
+        from: { id: 7001, is_bot: false, first_name: 'Alice' },
+        chat_instance: 'ci_inline',
+        inline_message_id: INLINE_ID,
+        data: 'game:fantasy_match:finish',
+      },
+    } as Update);
+    await app.bot.handleUpdate({
+      update_id: updateSeq++,
+      callback_query: {
+        id: `cb_${updateSeq++}`,
+        from: { id: 7001, is_bot: false, first_name: 'Alice' },
+        chat_instance: 'ci_inline',
+        inline_message_id: INLINE_ID,
+        data: 'menu:play:intimate_night',
+      },
+    } as Update);
+    await app.bot.handleUpdate({
+      update_id: updateSeq++,
+      callback_query: {
+        id: `cb_${updateSeq++}`,
+        from: { id: 7001, is_bot: false, first_name: 'Alice' },
+        chat_instance: 'ci_inline',
+        inline_message_id: INLINE_ID,
+        data: 'game:intimate_night:mode:online',
+      },
+    } as Update);
+    await app.bot.handleUpdate({
+      update_id: updateSeq++,
+      callback_query: {
+        id: `cb_${updateSeq++}`,
+        from: { id: 7001, is_bot: false, first_name: 'Alice' },
+        chat_instance: 'ci_inline',
+        inline_message_id: INLINE_ID,
+        data: 'game:intimate_night:lvl:EASY',
+      },
+    } as Update);
+
+    const intimateSession = app.sessionManager.getOngoingSession(7001)!;
+    const inlineQuestionEdit = [...calls]
+      .reverse()
+      .find((c) => c.method === 'editMessageText' && c.payload.inline_message_id === INLINE_ID)!;
+    expect(JSON.stringify(inlineQuestionEdit.payload.reply_markup)).toContain(
+      `https://t.me/couple_test_bot?start=ans_${intimateSession.id}`
+    );
+
+    // 7001 jumps to bot chat via ?start=ans_<id> and sends answer -> updates INLINE_ID automatically!
+    await app.bot.handleUpdate(textUpdate(7001, `/start ans_${intimateSession.id}`));
+    await app.bot.handleUpdate(textUpdate(7001, 'Инлайн-ответ Алисы'));
+
+    const inlineUpdatedAfterAns = [...calls]
+      .reverse()
+      .find((c) => c.method === 'editMessageText' && c.payload.inline_message_id === INLINE_ID)!;
+    expect(String(inlineUpdatedAfterAns.payload.text)).toContain('ответ получен');
+    expect(String(inlineUpdatedAfterAns.payload.text)).not.toContain('Инлайн-ответ Алисы');
   });
 });

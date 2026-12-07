@@ -131,8 +131,26 @@ export function registerMessageHandlers(bot: Bot<Context>, deps: HandlerDeps): v
       const res = await gameManager.handleUserMessage(ctx.api, userId, chatId, text, {
         isGroupChat: false,
         isReplyAnswer: false,
+        botUsername: ctx.me?.username,
       });
-      if (res.returnToMainMenu) {
+      if (res.handled && res.updatedInline) {
+        const couple = accessControl.getActiveCouple(userId);
+        const ongoing = sessionManager.getOngoingSession(userId);
+        await renderViewInContext(
+          ctx.api,
+          deps,
+          { isGroupChat: false, chatId, userId, couple, session: ongoing },
+          {
+            text: [
+              '✅ <b>Ответ сохранён!</b>',
+              '',
+              'Карточка игры в вашей переписке с партнёром обновлена — можно вернуться туда.',
+            ].join('\n'),
+            replyMarkup: buildMainMenuView(ongoing).replyMarkup,
+            parseMode: 'HTML',
+          }
+        );
+      } else if (res.returnToMainMenu) {
         const couple = accessControl.getActiveCouple(userId);
         const ongoing = sessionManager.getOngoingSession(userId);
         const gameName = ongoing ? gameManager.getModule(ongoing.game_key)?.name : undefined;

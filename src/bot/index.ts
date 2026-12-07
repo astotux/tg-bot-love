@@ -11,6 +11,7 @@ import { IntimateNightGame } from '../games/intimateNight/index.js';
 import { GameRegistry } from '../games/registry.js';
 import { logger } from '../utils/logger.js';
 import { registerCallbackHandlers } from './handlers/callbacks.js';
+import { registerInlineHandlers } from './handlers/inline.js';
 import { registerMessageHandlers } from './handlers/messages.js';
 import { registerCommandHandlers, HandlerDeps } from './handlers/start.js';
 
@@ -65,6 +66,7 @@ export function createBotApp(config: EnvConfig, db: Database.Database): BotAppli
   };
 
   registerCommandHandlers(bot, deps);
+  registerInlineHandlers(bot, deps);
   registerCallbackHandlers(bot, deps);
   registerMessageHandlers(bot, deps);
 

@@ -217,4 +217,36 @@ export class MessageRenderer {
       return null;
     }
   }
+
+  async renderToInline(
+    api: Api,
+    inlineMessageId: string,
+    view: RenderedView,
+    options?: { couple?: CoupleRecord | null; session?: SessionRecord | null }
+  ): Promise<boolean> {
+    const parseMode = view.parseMode ?? 'HTML';
+    const couple = options?.couple ?? null;
+    const session = options?.session ?? null;
+
+    if (couple) {
+      this.repos.couples.updateInlineMessageAnchor(couple.id, inlineMessageId);
+    }
+    if (session) {
+      this.repos.sessions.updateInlineMessageAnchor(session.id, inlineMessageId);
+    }
+
+    try {
+      await api.editMessageTextInline(inlineMessageId, view.text, {
+        reply_markup: view.replyMarkup,
+        parse_mode: parseMode,
+      });
+      return true;
+    } catch (err) {
+      if (isMessageNotModifiedError(err)) {
+        return true;
+      }
+      logger.warn('Could not edit inline message', { inlineMessageId, err });
+      return false;
+    }
+  }
 }

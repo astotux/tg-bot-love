@@ -1,4 +1,4 @@
-import { Bot, Context } from 'grammy';
+import { Bot, Context, InlineKeyboard } from 'grammy';
 import { isGroupChatType } from '../../core/accessControl.js';
 import { buildGamesMenuView } from '../../keyboards/gameMenu.js';
 import { buildMainMenuView } from '../../keyboards/mainMenu.js';
@@ -13,7 +13,7 @@ import {
   buildStatsView,
   buildUnpairConfirmView,
 } from '../views.js';
-import { renderOnboardingForUser, renderViewInContext } from './pairing.js';
+import { attemptJoinWithCode, renderOnboardingForUser, renderViewInContext } from './pairing.js';
 import { HandlerDeps } from './start.js';
 
 const HISTORY_PAGE_SIZE = 5;
@@ -24,7 +24,10 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
   bot.on('callback_query:data', async (ctx) => {
     const userId = ctx.from.id;
     const chatId = ctx.chat?.id ?? userId;
-    const isGroupChat = isGroupChatType(ctx.chat?.type);
+    const inlineMessageId = ctx.callbackQuery.inline_message_id;
+    const isInlineMode = Boolean(inlineMessageId);
+    const isGroupChat = !isInlineMode && isGroupChatType(ctx.chat?.type);
+    const botUsername = ctx.me?.username;
     const data = ctx.callbackQuery.data;
 
     if (!isValidCallbackData(data)) {
@@ -39,6 +42,23 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
     try {
       if (domain === 'pair') {
         const action = parts[1];
+
+        if (action === 'accept') {
+          const code = parts[2] ?? '';
+          const joinRes = await attemptJoinWithCode(ctx.api, deps, userId, chatId, code, {
+            isGroupChat,
+            inlineMessageId,
+          });
+          if (!joinRes.joined) {
+            await ctx.answerCallbackQuery({
+              text: joinRes.errorText,
+              show_alert: true,
+            });
+            return;
+          }
+          await ctx.answerCallbackQuery({ text: '❤️ Вы теперь в паре!' });
+          return;
+        }
 
         if (action === 'invite' || action === 'refresh') {
           repos.userStates.clear(userId);
@@ -61,7 +81,7 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
             await renderViewInContext(
               ctx.api,
               deps,
-              { isGroupChat, chatId, userId, couple, session: ongoing },
+              { isGroupChat, inlineMessageId, chatId, userId, couple, session: ongoing },
               buildMainMenuView(ongoing, gameName)
             );
             await ctx.answerCallbackQuery({ text: 'Вы уже в паре!' });
@@ -70,7 +90,8 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
 
           await renderOnboardingForUser(ctx.api, deps, userId, chatId, {
             isGroupChat,
-            botUsername: ctx.me?.username,
+            inlineMessageId,
+            botUsername,
           });
           await ctx.answerCallbackQuery(
             action === 'refresh' ? { text: 'Новый код создан.' } : undefined
@@ -83,7 +104,8 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
           repos.couples.cancelPendingInvite(userId);
           await renderOnboardingForUser(ctx.api, deps, userId, chatId, {
             isGroupChat,
-            botUsername: ctx.me?.username,
+            inlineMessageId,
+            botUsername,
           });
           await ctx.answerCallbackQuery({ text: 'Приглашение отменено.' });
           return;
@@ -93,6 +115,13 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
           if (accessControl.getActiveCouple(userId)) {
             await ctx.answerCallbackQuery({
               text: 'Вы уже состоите в паре.',
+              show_alert: true,
+            });
+            return;
+          }
+          if (isInlineMode) {
+            await ctx.answerCallbackQuery({
+              text: 'В личной переписке используйте кнопку «🤝 Принять приглашение» или введите код в самом боте.',
               show_alert: true,
             });
             return;
@@ -119,7 +148,8 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
           repos.userStates.clear(userId);
           await renderOnboardingForUser(ctx.api, deps, userId, chatId, {
             isGroupChat,
-            botUsername: ctx.me?.username,
+            inlineMessageId,
+            botUsername,
           });
           await ctx.answerCallbackQuery();
           return;
@@ -136,7 +166,7 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
           await renderViewInContext(
             ctx.api,
             deps,
-            { isGroupChat, chatId, userId, couple: updated },
+            { isGroupChat, inlineMessageId, chatId, userId, couple: updated },
             buildSettingsView(repos, updated, userId, counts)
           );
           await ctx.answerCallbackQuery({ text: 'Беседа отвязана. Можно играть в личных чатах.' });
@@ -148,7 +178,8 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
           if (!couple) {
             await renderOnboardingForUser(ctx.api, deps, userId, chatId, {
               isGroupChat,
-              botUsername: ctx.me?.username,
+              inlineMessageId,
+              botUsername,
             });
             await ctx.answerCallbackQuery();
             return;
@@ -156,7 +187,7 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
           await renderViewInContext(
             ctx.api,
             deps,
-            { isGroupChat, chatId, userId, couple },
+            { isGroupChat, inlineMessageId, chatId, userId, couple },
             buildUnpairConfirmView()
           );
           await ctx.answerCallbackQuery();
@@ -165,10 +196,16 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
 
         if (action === 'unpair_yes') {
           const unpaired = repos.couples.unpairUser(userId);
-          if (isGroupChat) {
+          if (isInlineMode && inlineMessageId) {
+            await deps.renderer.renderToInline(ctx.api, inlineMessageId, {
+              text: '💔 <b>Связь с парой разорвана.</b>\n\nВы можете вызвать бота заново через @' + (botUsername || 'бота') + ' или открыть личку с ботом.',
+              replyMarkup: new InlineKeyboard(),
+              parseMode: 'HTML',
+            });
+          } else if (isGroupChat) {
             await renderOnboardingForUser(ctx.api, deps, userId, chatId, {
               isGroupChat: true,
-              botUsername: ctx.me?.username,
+              botUsername,
               noticeText: 'Связь с парой разорвана.',
             });
           } else if (unpaired) {
@@ -182,14 +219,14 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
                 memberId,
                 memberId === userId ? chatId : memberId,
                 {
-                  botUsername: ctx.me?.username,
+                  botUsername,
                   noticeText: memberId === userId ? undefined : 'Партнёр отвязался от пары.',
                 }
               );
             }
           } else {
             await renderOnboardingForUser(ctx.api, deps, userId, chatId, {
-              botUsername: ctx.me?.username,
+              botUsername,
             });
           }
           await ctx.answerCallbackQuery({ text: 'Связь с парой разорвана.' });
@@ -203,9 +240,16 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
 
         if (!couple || couple.user_2_id === null) {
           repos.userStates.clear(userId);
+          if (isInlineMode) {
+            await ctx.answerCallbackQuery({
+              text: 'Сначала свяжитесь с партнёром в боте или через приглашение @бота.',
+              show_alert: true,
+            });
+            return;
+          }
           await renderOnboardingForUser(ctx.api, deps, userId, chatId, {
             isGroupChat,
-            botUsername: ctx.me?.username,
+            botUsername,
             noticeText: 'Сначала свяжитесь с партнёром по коду или ссылке.',
           });
           await ctx.answerCallbackQuery({ text: 'Сначала подключите партнёра.' });
@@ -231,7 +275,7 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
           await renderViewInContext(
             ctx.api,
             deps,
-            { isGroupChat, chatId, userId, couple, session: ongoing },
+            { isGroupChat, inlineMessageId, chatId, userId, couple, session: ongoing },
             buildMainMenuView(ongoing, gameName)
           );
           await ctx.answerCallbackQuery();
@@ -244,7 +288,7 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
           await renderViewInContext(
             ctx.api,
             deps,
-            { isGroupChat, chatId, userId, couple, session: ongoing },
+            { isGroupChat, inlineMessageId, chatId, userId, couple, session: ongoing },
             buildGamesMenuView(gameManager.getModules(), ongoing)
           );
           await ctx.answerCallbackQuery();
@@ -257,13 +301,13 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
             ctx.api,
             userId,
             chatId,
-            isGroupChat
+            { isGroupChat, inlineMessageId, botUsername }
           );
           if (!rendered) {
             await renderViewInContext(
               ctx.api,
               deps,
-              { isGroupChat, chatId, userId, couple },
+              { isGroupChat, inlineMessageId, chatId, userId, couple },
               buildMainMenuView(null)
             );
             await ctx.answerCallbackQuery({ text: 'Активная сессия не найдена.' });
@@ -284,12 +328,12 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
             gameKey,
             userId,
             chatId,
-            isGroupChat
+            { isGroupChat, inlineMessageId, botUsername }
           );
-          if (unpaired) {
+          if (unpaired && !isInlineMode) {
             await renderOnboardingForUser(ctx.api, deps, userId, chatId, {
               isGroupChat,
-              botUsername: ctx.me?.username,
+              botUsername,
             });
           }
           await ctx.answerCallbackQuery(
@@ -304,7 +348,7 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
           await renderViewInContext(
             ctx.api,
             deps,
-            { isGroupChat, chatId, userId, couple },
+            { isGroupChat, inlineMessageId, chatId, userId, couple },
             buildStatsView(stats)
           );
           await ctx.answerCallbackQuery();
@@ -323,7 +367,7 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
           await renderViewInContext(
             ctx.api,
             deps,
-            { isGroupChat, chatId, userId, couple },
+            { isGroupChat, inlineMessageId, chatId, userId, couple },
             buildHistoryListView(items, total, page, HISTORY_PAGE_SIZE)
           );
           await ctx.answerCallbackQuery();
@@ -336,7 +380,7 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
           await renderViewInContext(
             ctx.api,
             deps,
-            { isGroupChat, chatId, userId, couple },
+            { isGroupChat, inlineMessageId, chatId, userId, couple },
             buildSettingsView(repos, couple, userId, counts)
           );
           await ctx.answerCallbackQuery();
@@ -364,7 +408,7 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
         await renderViewInContext(
           ctx.api,
           deps,
-          { isGroupChat, chatId, userId, couple },
+          { isGroupChat, inlineMessageId, chatId, userId, couple },
           buildHistoryDetailView(session.id, rounds, roundIdx, session.game_key)
         );
         await ctx.answerCallbackQuery();
@@ -374,15 +418,26 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
       if (domain === 'settings') {
         const couple = accessControl.getActiveCouple(userId);
         if (!couple) {
-          await renderOnboardingForUser(ctx.api, deps, userId, chatId, {
-            isGroupChat,
-            botUsername: ctx.me?.username,
-          });
+          if (!isInlineMode) {
+            await renderOnboardingForUser(ctx.api, deps, userId, chatId, {
+              isGroupChat,
+              botUsername,
+            });
+          }
           await ctx.answerCallbackQuery({ text: 'Сначала подключите партнёра.' });
           return;
         }
 
         if (parts[1] === 'rename') {
+          if (isInlineMode) {
+            await ctx.answerCallbackQuery({
+              text: botUsername
+                ? `Откройте бота @${botUsername} и смените имя в Настройках.`
+                : 'Сменить имя можно в личном чате с ботом в Настройках.',
+              show_alert: true,
+            });
+            return;
+          }
           repos.userStates.set(userId, 'awaiting_display_name', null, null);
           await renderViewInContext(
             ctx.api,
@@ -402,7 +457,7 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
           await renderViewInContext(
             ctx.api,
             deps,
-            { isGroupChat, chatId, userId, couple },
+            { isGroupChat, inlineMessageId, chatId, userId, couple },
             buildSettingsView(repos, couple, userId, counts)
           );
           await ctx.answerCallbackQuery();
@@ -415,7 +470,7 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
           await renderViewInContext(
             ctx.api,
             deps,
-            { isGroupChat, chatId, userId, couple: updated },
+            { isGroupChat, inlineMessageId, chatId, userId, couple: updated },
             buildSettingsView(repos, updated, userId, counts)
           );
           await ctx.answerCallbackQuery({
@@ -433,7 +488,7 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
           await renderViewInContext(
             ctx.api,
             deps,
-            { isGroupChat, chatId, userId, couple: updated },
+            { isGroupChat, inlineMessageId, chatId, userId, couple: updated },
             buildSettingsView(repos, updated, userId, counts)
           );
           await ctx.answerCallbackQuery({
@@ -451,7 +506,7 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
           await renderViewInContext(
             ctx.api,
             deps,
-            { isGroupChat, chatId, userId, couple: updated },
+            { isGroupChat, inlineMessageId, chatId, userId, couple: updated },
             buildSettingsView(repos, updated, userId, counts)
           );
           await ctx.answerCallbackQuery({
@@ -482,13 +537,13 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
           userId,
           chatId,
           data,
-          isGroupChat
+          { isGroupChat, inlineMessageId, botUsername }
         );
 
-        if (result.unpaired) {
+        if (result.unpaired && !isInlineMode) {
           await renderOnboardingForUser(ctx.api, deps, userId, chatId, {
             isGroupChat,
-            botUsername: ctx.me?.username,
+            botUsername,
           });
         } else if (result.returnToMainMenu) {
           const couple = accessControl.getActiveCouple(userId);
@@ -497,7 +552,7 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
           await renderViewInContext(
             ctx.api,
             deps,
-            { isGroupChat, chatId, userId, couple, session: ongoing },
+            { isGroupChat, inlineMessageId, chatId, userId, couple, session: ongoing },
             buildMainMenuView(ongoing, gameName)
           );
         }

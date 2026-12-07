@@ -1,5 +1,12 @@
 import { Repositories } from '../../database/repositories/index.js';
-import { GameActionResult, GameContext, GameModule, RenderedView, SessionRecord } from '../../types/index.js';
+import {
+  GameActionResult,
+  GameContext,
+  GameModule,
+  RenderedView,
+  RenderViewContext,
+  SessionRecord,
+} from '../../types/index.js';
 import { IntimateNightHandlers } from './handlers.js';
 import { IntimateNightRenderer } from './renderer.js';
 import { IntimateNightService } from './service.js';
@@ -33,7 +40,12 @@ export class IntimateNightGame implements GameModule {
     return this.handlers.handleMessage(ctx, text);
   }
 
-  render(session: SessionRecord, viewerTelegramId: number, isGroupView = false): RenderedView {
-    return this.handlers.render(session, viewerTelegramId, isGroupView);
+  render(
+    session: SessionRecord,
+    viewerTelegramId: number,
+    isGroupView = false,
+    renderCtx?: RenderViewContext
+  ): RenderedView {
+    return this.handlers.render(session, viewerTelegramId, isGroupView, renderCtx);
   }
 }

@@ -1,5 +1,11 @@
 import { Repositories } from '../../database/repositories/index.js';
-import { GameActionResult, GameContext, RenderedView, SessionRecord } from '../../types/index.js';
+import {
+  GameActionResult,
+  GameContext,
+  RenderedView,
+  RenderViewContext,
+  SessionRecord,
+} from '../../types/index.js';
 import { isQuestionLevel } from '../../utils/helpers.js';
 import { IntimateNightRenderer } from './renderer.js';
 import { IntimateNightService } from './service.js';
@@ -27,9 +33,14 @@ export class IntimateNightHandlers {
     };
   }
 
-  render(session: SessionRecord, viewerTelegramId: number, isGroupView = false): RenderedView {
+  render(
+    session: SessionRecord,
+    viewerTelegramId: number,
+    isGroupView = false,
+    renderCtx?: RenderViewContext
+  ): RenderedView {
     const data = this.service.getViewData(session);
-    return this.renderer.render(data, viewerTelegramId, isGroupView);
+    return this.renderer.render(data, viewerTelegramId, isGroupView, renderCtx);
   }
 
   async handleCallback(

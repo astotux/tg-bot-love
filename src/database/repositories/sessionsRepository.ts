@@ -117,6 +117,17 @@ export class SessionsRepository {
       .run(groupChatId, messageId, sessionId);
   }
 
+  updateInlineMessageAnchor(sessionId: number, inlineMessageId: string): void {
+    this.db
+      .prepare(
+        `UPDATE sessions
+         SET inline_message_id = ?,
+             updated_at = datetime('now')
+         WHERE id = ?`
+      )
+      .run(inlineMessageId, sessionId);
+  }
+
   updateMessageAnchor(
     sessionId: number,
     userId: number,
