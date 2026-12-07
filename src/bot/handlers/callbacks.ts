@@ -365,7 +365,7 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
           ctx.api,
           deps,
           { isGroupChat, chatId, userId, couple },
-          buildHistoryDetailView(session.id, rounds, roundIdx)
+          buildHistoryDetailView(session.id, rounds, roundIdx, session.game_key)
         );
         await ctx.answerCallbackQuery();
         return;

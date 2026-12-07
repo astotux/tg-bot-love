@@ -595,4 +595,70 @@ describe('Private Couple Telegram Bot E2E', () => {
     expect(app.accessControl.getActiveCouple(1001)!.play_mode).toBe('online');
     expect(app.sessionManager.getOngoingSession(1001)!.play_mode).toBe('online');
   });
+
+  it('plays FantasyMatch game: keeps votes secret, hides mismatched choices, reveals matches, and records summary in history', async () => {
+    const app = createBotApp(makeConfig(dbPath, true), db);
+    attachMockTelegramApi(app, calls);
+
+    app.repos.questions.insertQuestion('fantasy_match', 'HOT', 'Фантазия А', true);
+    app.repos.questions.insertQuestion('fantasy_match', 'HOT', 'Фантазия Б', true);
+
+    await app.bot.handleUpdate(textUpdate(1001, '/start'));
+    await app.bot.handleUpdate(textUpdate(2002, '/start'));
+
+    // Start FantasyMatch and choose HOT
+    await app.bot.handleUpdate(callbackUpdate(1001, 'menu:play:fantasy_match'));
+    await app.bot.handleUpdate(callbackUpdate(1001, 'game:fantasy_match:lvl:HOT'));
+
+    const session = app.sessionManager.getOngoingSession(1001)!;
+    expect(session.game_key).toBe('fantasy_match');
+    const round1Question = app.repos.questions.findById(session.current_question_id!)!.question_text;
+
+    // Round 1: User 1 votes YES, User 2 votes NO -> must hide who voted YES vs NO
+    await app.bot.handleUpdate(callbackUpdate(1001, 'game:fantasy_match:vote:YES'));
+    const u2BeforeVote = [...calls.filter((c) => c.method === 'editMessageText')]
+      .reverse()
+      .find((c) => c.payload.chat_id === 2002)!;
+    expect(String(u2BeforeVote.payload.text)).toContain('выбор сделан');
+    expect(String(u2BeforeVote.payload.text)).not.toContain('Хочу');
+
+    await app.bot.handleUpdate(callbackUpdate(2002, 'game:fantasy_match:vote:NO'));
+    const mismatchReveal = [...calls.filter((c) => c.method === 'editMessageText')]
+      .reverse()
+      .find((c) => c.payload.chat_id === 1001)!;
+    expect(String(mismatchReveal.payload.text)).toContain('НЕ СОВПАЛО');
+    expect(String(mismatchReveal.payload.text)).not.toContain('Хочу');
+
+    // Round 2: both vote YES -> full match!
+    await app.bot.handleUpdate(callbackUpdate(1001, 'game:fantasy_match:next'));
+    const round2Question = app.repos.questions.findById(
+      app.sessionManager.getOngoingSession(1001)!.current_question_id!
+    )!.question_text;
+    expect(round2Question).not.toBe(round1Question);
+
+    await app.bot.handleUpdate(callbackUpdate(1001, 'game:fantasy_match:vote:YES'));
+    await app.bot.handleUpdate(callbackUpdate(2002, 'game:fantasy_match:vote:YES'));
+
+    const matchReveal = [...calls.filter((c) => c.method === 'editMessageText')]
+      .reverse()
+      .find((c) => c.payload.chat_id === 2002)!;
+    expect(String(matchReveal.payload.text)).toContain('ПОЛНОЕ СОВПАДЕНИЕ');
+
+    // Open Matches list
+    await app.bot.handleUpdate(callbackUpdate(1001, 'game:fantasy_match:matches'));
+    const matchesView = [...calls.filter((c) => c.method === 'editMessageText')]
+      .reverse()
+      .find((c) => c.payload.chat_id === 1001)!;
+    expect(String(matchesView.payload.text)).toContain(round2Question);
+    expect(String(matchesView.payload.text)).not.toContain(round1Question);
+
+    // Next finishes session since both HOT cards are used
+    await app.bot.handleUpdate(callbackUpdate(1001, 'game:fantasy_match:back_to_game'));
+    await app.bot.handleUpdate(callbackUpdate(1001, 'game:fantasy_match:next'));
+    expect(app.sessionManager.getOngoingSession(1001)).toBeNull();
+
+    const history = app.repos.history.listCompletedHistory(1001, 2002);
+    expect(history.total).toBe(1);
+    expect(history.items[0].summary).toContain('полных совпадений 1');
+  });
 });

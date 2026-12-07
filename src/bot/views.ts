@@ -5,6 +5,10 @@ import {
   HistoryListItem,
   HistoryRoundDetail,
 } from '../database/repositories/historyRepository.js';
+import {
+  formatFantasyVoteLabel,
+  isFantasyVote,
+} from '../games/fantasyMatch/service.js';
 import { CoupleRecord, QuestionLevel, RenderedView } from '../types/index.js';
 import { escapeHtml, formatDateTime, formatLevelBadge } from '../utils/helpers.js';
 
@@ -183,7 +187,8 @@ export function buildHistoryListView(
 export function buildHistoryDetailView(
   sessionId: number,
   rounds: HistoryRoundDetail[],
-  roundIndex: number
+  roundIndex: number,
+  gameKey?: string
 ): RenderedView {
   const kb = new InlineKeyboard();
 
@@ -216,6 +221,18 @@ export function buildHistoryDetailView(
     lines.push('<i>Вопрос был пропущен.</i>');
   } else if (round.answers.length === 0) {
     lines.push('<i>Ответов на этот вопрос нет.</i>');
+  } else if (gameKey === 'fantasy_match') {
+    const hasNo = round.answers.some((a) => a.answer_text === 'NO');
+    if (hasNo && round.answers.length >= 2) {
+      lines.push('🙈 <i>Не совпало (выборы скрыты).</i>');
+    } else {
+      for (const ans of round.answers) {
+        const label = isFantasyVote(ans.answer_text)
+          ? formatFantasyVoteLabel(ans.answer_text)
+          : escapeHtml(ans.answer_text);
+        lines.push(`💬 <b>${escapeHtml(ans.display_name)}:</b> ${label}`);
+      }
+    }
   } else {
     for (const ans of round.answers) {
       lines.push(

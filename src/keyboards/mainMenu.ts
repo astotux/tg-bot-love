@@ -27,6 +27,8 @@ export function buildMainMenuView(
     .row()
     .text('🌙 Наша интимная ночь', 'menu:play:intimate_night')
     .row()
+    .text('🔥 Совпадение фантазий', 'menu:play:fantasy_match')
+    .row()
     .text('📊 Наша статистика', 'menu:stats')
     .text('📖 История игр', 'menu:history:0')
     .row()

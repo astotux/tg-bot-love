@@ -6,6 +6,7 @@ import { GameManager } from '../core/gameManager.js';
 import { MessageRenderer } from '../core/messageRenderer.js';
 import { SessionManager } from '../core/sessionManager.js';
 import { createRepositories, Repositories } from '../database/repositories/index.js';
+import { FantasyMatchGame } from '../games/fantasyMatch/index.js';
 import { IntimateNightGame } from '../games/intimateNight/index.js';
 import { GameRegistry } from '../games/registry.js';
 import { logger } from '../utils/logger.js';
@@ -40,6 +41,7 @@ export function createBotApp(config: EnvConfig, db: Database.Database): BotAppli
 
   // Register modular games
   registry.register(new IntimateNightGame(repos), repos.games);
+  registry.register(new FantasyMatchGame(repos), repos.games);
 
   const gameManager = new GameManager(
     registry,

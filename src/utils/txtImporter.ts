@@ -103,6 +103,14 @@ export function generateSeedSql(questions: ParsedTxtQuestion[]): string {
     '  1',
     ');',
     '',
+    "INSERT OR IGNORE INTO games (game_key, name, description, enabled)",
+    'VALUES (',
+    "  'fantasy_match',",
+    "  'Совпадение фантазий',",
+    "  'Тайное голосование по идеям 18+: общие желания открываются только при совпадении обоих.',",
+    '  1',
+    ');',
+    '',
   ];
 
   const blocks: string[] = [...header];

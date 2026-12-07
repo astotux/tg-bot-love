@@ -9,6 +9,14 @@ VALUES (
   1
 );
 
+INSERT OR IGNORE INTO games (game_key, name, description, enabled)
+VALUES (
+  'fantasy_match',
+  'Совпадение фантазий',
+  'Тайное голосование по идеям 18+: общие желания открываются только при совпадении обоих.',
+  1
+);
+
 -- EASY
 INSERT INTO questions (game_key, level, question_text, enabled)
 SELECT 'intimate_night', 'EASY', 'Какое наше совместное воспоминание согревает тебя сильнее всего, когда мы на расстоянии?', 1
@@ -908,6 +916,606 @@ INSERT INTO questions (game_key, level, question_text, enabled)
 SELECT 'intimate_night', 'EASY', 'Какой наш момент перед сном — вживую или на созвоне — хочется повторять каждый вечер всю жизнь?', 1
 WHERE NOT EXISTS (
   SELECT 1 FROM questions WHERE game_key = 'intimate_night' AND level = 'EASY' AND question_text = 'Какой наш момент перед сном — вживую или на созвоне — хочется повторять каждый вечер всю жизнь?'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Устроить вечер в отеле или съёмной квартире только вдвоём, выключив телефоны на всю ночь', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Устроить вечер в отеле или съёмной квартире только вдвоём, выключив телефоны на всю ночь'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Сделать друг другу долгий расслабляющий массаж с тёплым маслом при свечах', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Сделать друг другу долгий расслабляющий массаж с тёплым маслом при свечах'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Принять вместе горячую ванну с пеной, бокалом вина и долгими поцелуями', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Принять вместе горячую ванну с пеной, бокалом вина и долгими поцелуями'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Провести целый выходной в постели в одном нижнем белье без планов и будильников', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Провести целый выходной в постели в одном нижнем белье без планов и будильников'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Заснуть на видеозвонке на расстоянии, просто глядя друг на друга и слушая дыхание', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Заснуть на видеозвонке на расстоянии, просто глядя друг на друга и слушая дыхание'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Написать друг другу от руки откровенное бумажное письмо и открыть его только при встрече', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Написать друг другу от руки откровенное бумажное письмо и открыть его только при встрече'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Устроить медленный приватный танец друг для друга под любимый трек', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Устроить медленный приватный танец друг для друга под любимый трек'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Сделать совместную эстетичную откровенную фотосессию только для личного архива', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Сделать совместную эстетичную откровенную фотосессию только для личного архива'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Проснуться утром от нежных поцелуев по всему телу от ног до губ', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Проснуться утром от нежных поцелуев по всему телу от ног до губ'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Устроить вечер «10 минут только поцелуи и объятия — никаких рук ниже пояса»', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Устроить вечер «10 минут только поцелуи и объятия — никаких рук ниже пояса»'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Встретиться в аэропорту или на вокзале и сразу поехать в номер, не заходя никуда по пути', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Встретиться в аэропорту или на вокзале и сразу поехать в номер, не заходя никуда по пути'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Попробовать игру в «нельзя издавать ни звука» во время поцелуев, когда кто-то может быть рядом', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Попробовать игру в «нельзя издавать ни звука» во время поцелуев, когда кто-то может быть рядом'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Искупаться ночью вдвоём голышом на уединённом пляже или в закрытом бассейне', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Искупаться ночью вдвоём голышом на уединённом пляже или в закрытом бассейне'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Провести вечер, кормя друг друга клубникой, шоколадом или фруктами с тела', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Провести вечер, кормя друг друга клубникой, шоколадом или фруктами с тела'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'По очереди описывать голосом перед сном, как бы мы ласкали друг друга прямо сейчас', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'По очереди описывать голосом перед сном, как бы мы ласкали друг друга прямо сейчас'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Специально надеть красивое бельё или образ под обычную одежду и показать его только в спальне', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Специально надеть красивое бельё или образ под обычную одежду и показать его только в спальне'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Завязать партнёру глаза на 15 минут и дразнить только лёгкими прикосновениями губ и пальцев', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Завязать партнёру глаза на 15 минут и дразнить только лёгкими прикосновениями губ и пальцев'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Провести целый вечер с комплиментами телу партнёра, целуя каждую названную часть', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Провести целый вечер с комплиментами телу партнёра, целуя каждую названную часть'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Устроить спонтанное свидание на крыше или на заднем сиденье машины под звёздами', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Устроить спонтанное свидание на крыше или на заднем сиденье машины под звёздами'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Снять совместный короткий ролик с поцелуями и объятиями только для нас двоих', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Снять совместный короткий ролик с поцелуями и объятиями только для нас двоих'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Провести ночь в лесной хижине или глэмпинге у камина, не вылезая из пледа', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Провести ночь в лесной хижине или глэмпинге у камина, не вылезая из пледа'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Обмениваться утром в дороге короткими голосовыми шёпотом с признаниями, как хочется обнять', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Обмениваться утром в дороге короткими голосовыми шёпотом с признаниями, как хочется обнять'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Сделать парный массаж стоп и поясницы после долгого дня под тихий джаз', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Сделать парный массаж стоп и поясницы после долгого дня под тихий джаз'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Устроить игру в гляделки вплотную лицом к лицу, пока кто-то не сорвётся на поцелуй', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Устроить игру в гляделки вплотную лицом к лицу, пока кто-то не сорвётся на поцелуй'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Посмотреть романтический фильм с откровенными сценами в обнимку без одежды под одеялом', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Посмотреть романтический фильм с откровенными сценами в обнимку без одежды под одеялом'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Привезти партнёру его любимый завтрак прямо в постель и целовать между кусочками', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Привезти партнёру его любимый завтрак прямо в постель и целовать между кусочками'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Устроить вечер в одном только большом мужском свитере или рубашке без нижнего белья', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Устроить вечер в одном только большом мужском свитере или рубашке без нижнего белья'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Прогуляться вечером по пустому парку, держась за руки и целуясь под каждым фонарём', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Прогуляться вечером по пустому парку, держась за руки и целуясь под каждым фонарём'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Написать на теле партнёра несколько нежных слов тёплым маслом или помадой', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Написать на теле партнёра несколько нежных слов тёплым маслом или помадой'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Устроить ночной созвон, где один читает эротический рассказ, а второй слушает с закрытыми глазами', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Устроить ночной созвон, где один читает эротический рассказ, а второй слушает с закрытыми глазами'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Снять номер с панорамным окном на ночной город и встретить рассвет в обнимку', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Снять номер с панорамным окном на ночной город и встретить рассвет в обнимку'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Сделать друг другу медленный массаж головы, шеи и ушей, вызывая мурашки', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Сделать друг другу медленный массаж головы, шеи и ушей, вызывая мурашки'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Провести вечер без электричества — только свечи, вино, музыка и разговоры вплотную', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Провести вечер без электричества — только свечи, вино, музыка и разговоры вплотную'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Встретиться в центре города как будто на первом свидании и заново пофлиртовать весь вечер', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Встретиться в центре города как будто на первом свидании и заново пофлиртовать весь вечер'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Сфотографировать друг друга в постели в красивом утреннем свете на плёнку или телефон', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Сфотографировать друг друга в постели в красивом утреннем свете на плёнку или телефон'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Попробовать вместе приготовить ужин, работая на кухне в одном белье или фартуке на голое тело', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Попробовать вместе приготовить ужин, работая на кухне в одном белье или фартуке на голое тело'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Устроить день объятий, когда при любой встрече в комнате нужно целоваться минимум 30 секунд', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Устроить день объятий, когда при любой встрече в комнате нужно целоваться минимум 30 секунд'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Подарить партнёру красивый комплект белья и выбрать его вместе заранее на расстоянии', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Подарить партнёру красивый комплект белья и выбрать его вместе заранее на расстоянии'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Записать перед сном длинное аудио с воспоминанием о нашем самом нежном поцелуе', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Записать перед сном длинное аудио с воспоминанием о нашем самом нежном поцелуе'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Провести пару часов в тёплой сауне или спа-зоне только вдвоём с прохладным душем', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Провести пару часов в тёплой сауне или спа-зоне только вдвоём с прохладным душем'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Устроить ночную поездку по пустой трассе с музыкой и остановкой ради поцелуев на капоте', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Устроить ночную поездку по пустой трассе с музыкой и остановкой ради поцелуев на капоте'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'По очереди расчёсывать друг другу волосы и целовать плечи перед сном', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'По очереди расчёсывать друг другу волосы и целовать плечи перед сном'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Попробовать спать в обнимку совершенно голыми всю ночь без пижам и белья', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Попробовать спать в обнимку совершенно голыми всю ночь без пижам и белья'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Нарисовать или приклеить на тело партнёра маленькие «точки поцелуев» на весь вечер', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Нарисовать или приклеить на тело партнёра маленькие «точки поцелуев» на весь вечер'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Устроить вечер комплиментов на ухо, описывая каждую деталь, которая сводит тебя с ума', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Устроить вечер комплиментов на ухо, описывая каждую деталь, которая сводит тебя с ума'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Проснуться пораньше, чтобы просто погладить спящего партнёра и разбудить мягким поцелуем', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Проснуться пораньше, чтобы просто погладить спящего партнёра и разбудить мягким поцелуем'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Включить проектор или гирлянду на потолке и устроить нежные ласки на полу на подушках', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Включить проектор или гирлянду на потолке и устроить нежные ласки на полу на подушках'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Поехать вдвоём в спонтанный уикенд в другой город без чёткого маршрута', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Поехать вдвоём в спонтанный уикенд в другой город без чёткого маршрута'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Сделать друг другу серию поцелуев от виска до ключиц максимально медленно и едва касаясь', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Сделать друг другу серию поцелуев от виска до ключиц максимально медленно и едва касаясь'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Провести вечер в объятиях на балконе под одним пледом с горячим чаем или глинтвейном', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Провести вечер в объятиях на балконе под одним пледом с горячим чаем или глинтвейном'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Обменяться футболками или парфюмом на время разлуки, чтобы засыпать с запахом друг друга', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Обменяться футболками или парфюмом на время разлуки, чтобы засыпать с запахом друг друга'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Устроить «час без слов» — общаться только взглядами, улыбками и прикосновениями', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Устроить «час без слов» — общаться только взглядами, улыбками и прикосновениями'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Сделать партнёру сюрприз: встретить у двери сразу в красивом белье и туфлях', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Сделать партнёру сюрприз: встретить у двери сразу в красивом белье и туфлях'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Сыграть в карты или настолку на раздевание с лёгкими романтичными фантами', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Сыграть в карты или настолку на раздевание с лёгкими романтичными фантами'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Отправлять друг другу в течение дня тайные селфи с намёками на вечер', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Отправлять друг другу в течение дня тайные селфи с намёками на вечер'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Провести целое утро в джакузи или под тропическим душем с долгими объятиями', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Провести целое утро в джакузи или под тропическим душем с долгими объятиями'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Устроить романтический пикник на закате с пледом, фруктами и поцелуями без спешки', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Устроить романтический пикник на закате с пледом, фруктами и поцелуями без спешки'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Попробовать целоваться в разные нетипичные места (ладони, сгиб локтя, под коленкой, живот)', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Попробовать целоваться в разные нетипичные места (ладони, сгиб локтя, под коленкой, живот)'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Специально снять квартиру с огромной кроватью и провести там двое суток, не выходя на улицу', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Специально снять квартиру с огромной кроватью и провести там двое суток, не выходя на улицу'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Устроить вечер воспоминаний: пересмотреть старые переписки и фото и заново пережить их', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Устроить вечер воспоминаний: пересмотреть старые переписки и фото и заново пережить их'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Поглаживать партнёра по внутренней стороне руки и бедра во время обычного просмотра кино', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Поглаживать партнёра по внутренней стороне руки и бедра во время обычного просмотра кино'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Танцевать дома босиком в обнимку, пока тела не начнут прижиматься всё теснее', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Танцевать дома босиком в обнимку, пока тела не начнут прижиматься всё теснее'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Оставлять партнёру тайные милые записки в карманах куртки, сумке или чемодане перед отъездом', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Оставлять партнёру тайные милые записки в карманах куртки, сумке или чемодане перед отъездом'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Устроить долгую переписку с комплиментами внешности прямо посреди скучного рабочего дня', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Устроить долгую переписку с комплиментами внешности прямо посреди скучного рабочего дня'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Попробовать поцелуй длиной в 3 минуты не отрываясь, меняя глубину и темп', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Попробовать поцелуй длиной в 3 минуты не отрываясь, меняя глубину и темп'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Лежать головой на груди или коленях партнёра, пока тебя медленно гладят по спине', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Лежать головой на груди или коленях партнёра, пока тебя медленно гладят по спине'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Встретить Новый год или важную дату в пижамах или белье вдвоём с бокалами и свечами', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Встретить Новый год или важную дату в пижамах или белье вдвоём с бокалами и свечами'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Сделать парную фотокнигу или закрытый альбом в телефоне с лучшими интимными моментами', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Сделать парную фотокнигу или закрытый альбом в телефоне с лучшими интимными моментами'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Устроить вечером «руки только для объятий» — дразнить губами, оставляя руки за спиной', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Устроить вечером «руки только для объятий» — дразнить губами, оставляя руки за спиной'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Уехать на природу в палатку или кемпер и засыпать под шум дождя в одном спальнике', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Уехать на природу в палатку или кемпер и засыпать под шум дождя в одном спальнике'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Попробовать синхронное дыхание лоб в лоб с закрытыми глазами в полной тишине', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Попробовать синхронное дыхание лоб в лоб с закрытыми глазами в полной тишине'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Запланировать список из 10 мест для поцелуев в городе и обойти их за один вечер', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Запланировать список из 10 мест для поцелуев в городе и обойти их за один вечер'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Снять видео-признание на расстояние и отправить его ровно в полночь', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Снять видео-признание на расстояние и отправить его ровно в полночь'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Провести вечер, угадывая прикосновения с закрытыми глазами (чем именно тебя коснулись)', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Провести вечер, угадывая прикосновения с закрытыми глазами (чем именно тебя коснулись)'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Попробовать медленно расстегнуть и снять с партнёра одежду, используя только губы и зубы (без рук)', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Попробовать медленно расстегнуть и снять с партнёра одежду, используя только губы и зубы (без рук)'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Устроить тёплую ванну с лепестками, эфирными маслами и массажем плеч', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Устроить тёплую ванну с лепестками, эфирными маслами и массажем плеч'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Покататься вдвоём на колесе обозрения или ночном теплоходе и целоваться на самом верху', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Покататься вдвоём на колесе обозрения или ночном теплоходе и целоваться на самом верху'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Начать день с длинного телефонного звонка ещё до того, как встали с кровати', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Начать день с длинного телефонного звонка ещё до того, как встали с кровати'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Попробовать целый день флиртовать друг с другом исключительно как будто вы только знакомитесь', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Попробовать целый день флиртовать друг с другом исключительно как будто вы только знакомитесь'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Приготовить для партнёра расслабляющий коктейль и подать его почти без одежды', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Приготовить для партнёра расслабляющий коктейль и подать его почти без одежды'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Провести вечер в гамаке или на большом кресле-мешке, плотно прижавшись друг к другу', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Провести вечер в гамаке или на большом кресле-мешке, плотно прижавшись друг к другу'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Устроить фотоохоту на самые красивые нежные кадры друг друга во время отдыха', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Устроить фотоохоту на самые красивые нежные кадры друг друга во время отдыха'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Целовать партнёра в шею и за ухом сзади, пока он пытается заниматься обычным делом на кухне', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Целовать партнёра в шею и за ухом сзади, пока он пытается заниматься обычным делом на кухне'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Попробовать вместе сходить на парный спа-массаж, а потом продолжить дома', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Попробовать вместе сходить на парный спа-массаж, а потом продолжить дома'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Написать список из пяти желаний на ближайшие выходные и вытягивать их вслепую', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Написать список из пяти желаний на ближайшие выходные и вытягивать их вслепую'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Устроить романтический ужин при свечах в гостиничном номере только в халатах на голое тело', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Устроить романтический ужин при свечах в гостиничном номере только в халатах на голое тело'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Долго смотреть друг другу в глаза перед сном по видео, не проронив ни слова', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Долго смотреть друг другу в глаза перед сном по видео, не проронив ни слова'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Попробовать медленно обводить пальцем контуры лица, губ, шеи и ключиц партнёра', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Попробовать медленно обводить пальцем контуры лица, губ, шеи и ключиц партнёра'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Устроить тихую ночь под грозой с открытым окном и тёплыми поцелуями под одеялом', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Устроить тихую ночь под грозой с открытым окном и тёплыми поцелуями под одеялом'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Встретиться в кафе, сесть с одной стороны столика и незаметно гладить колено и бедро под столом', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Встретиться в кафе, сесть с одной стороны столика и незаметно гладить колено и бедро под столом'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Подарить партнёру массаж с ароматической свечой (тёплым воском для массажа)', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Подарить партнёру массаж с ароматической свечой (тёплым воском для массажа)'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Переслушать любимый плейлист из начала отношений и потанцевать в темноте', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Переслушать любимый плейлист из начала отношений и потанцевать в темноте'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Устроить выходной без часов и расписания — есть, спать и любить друг друга когда захочется', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Устроить выходной без часов и расписания — есть, спать и любить друг друга когда захочется'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Сделать друг другу по очереди «массаж мурашек» лёгкими касаниями ногтей по спине и рукам', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Сделать друг другу по очереди «массаж мурашек» лёгкими касаниями ногтей по спине и рукам'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Отправлять друг другу каждый вечер по одной новой вещи, по которой соскучились сегодня', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Отправлять друг другу каждый вечер по одной новой вещи, по которой соскучились сегодня'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Провести утро на балконе с кофе, сидя на коленях у партнёра в одном белье', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Провести утро на балконе с кофе, сидя на коленях у партнёра в одном белье'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Попробовать игру «пока я целую твоё тело, ты называешь одно своё тайное желание»', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Попробовать игру «пока я целую твоё тело, ты называешь одно своё тайное желание»'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Сделать совместный ритуал при каждой встрече: первые 2 минуты в тишине крепко обниматься у двери', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Сделать совместный ритуал при каждой встрече: первые 2 минуты в тишине крепко обниматься у двери'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Провести вечер, укрывшись одним пледом на полу у балконной двери, глядя на ночной город и целуясь', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Провести вечер, укрывшись одним пледом на полу у балконной двери, глядя на ночной город и целуясь'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'EASY', 'Подарить партнёру сертификат собственного сочинения на три любых нежных вечера вдвоём', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'EASY' AND question_text = 'Подарить партнёру сертификат собственного сочинения на три любых нежных вечера вдвоём'
 );
 
 -- MEDIUM
@@ -1811,6 +2419,606 @@ WHERE NOT EXISTS (
   SELECT 1 FROM questions WHERE game_key = 'intimate_night' AND level = 'MEDIUM' AND question_text = 'Если бы прямо сейчас мы легли рядом без одежды и у нас был целый час без спешки, чем бы мы занялись?'
 );
 
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Секс в полумраке под медленную музыку, где всё внимание только на ритме и дыхании', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Секс в полумраке под медленную музыку, где всё внимание только на ритме и дыхании'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Принять вместе горячий душ и устроить долгие оральные ласки прямо под водой', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Принять вместе горячий душ и устроить долгие оральные ласки прямо под водой'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Попробовать секс с повязкой на глазах, чтобы обострить каждое прикосновение и звук', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Попробовать секс с повязкой на глазах, чтобы обострить каждое прикосновение и звук'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Устроить эротический массаж, который медленно и дразняще переходит в секс без спешки', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Устроить эротический массаж, который медленно и дразняще переходит в секс без спешки'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Весь вечер флиртовать в людном месте, а потом сорвать одежду сразу за порогом дома', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Весь вечер флиртовать в людном месте, а потом сорвать одежду сразу за порогом дома'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Попробовать взаимную мастурбацию по видеосвязи на расстоянии в одном ритме до одновременного финала', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Попробовать взаимную мастурбацию по видеосвязи на расстоянии в одном ритме до одновременного финала'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Оставить на теле партнёра несколько заметных следов — засосов на шее, груди или бёдрах', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Оставить на теле партнёра несколько заметных следов — засосов на шее, груди или бёдрах'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Секс перед большим зеркалом, чтобы видеть, как двигаются тела и меняются выражения лиц', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Секс перед большим зеркалом, чтобы видеть, как двигаются тела и меняются выражения лиц'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Целую ночь чередовать долгую прелюдию с перерывами и внезапными горячими заходами', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Целую ночь чередовать долгую прелюдию с перерывами и внезапными горячими заходами'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Попробовать лёгкое связывание рук ремнём, галстуком или шёлковой лентой', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Попробовать лёгкое связывание рук ремнём, галстуком или шёлковой лентой'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Девушка весь вечер без трусиков под платьем или юбкой, а парень знает об этом с самого начала', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Девушка весь вечер без трусиков под платьем или юбкой, а парень знает об этом с самого начала'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Секс на кухонном столе или на краю дивана сразу после ужина, не доходя до спальни', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Секс на кухонном столе или на краю дивана сразу после ужина, не доходя до спальни'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Использовать кубик льда, тёплое масло или перо, чтобы дразнить соски, шею и внутреннюю сторону бёдер', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Использовать кубик льда, тёплое масло или перо, чтобы дразнить соски, шею и внутреннюю сторону бёдер'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Устроить соревнование на выдержку: дразнить партнёра руками и ртом, не давая кончить 15 минут', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Устроить соревнование на выдержку: дразнить партнёра руками и ртом, не давая кончить 15 минут'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Снять длинное приватное видео только для партнёра, где ты ласкаешь себя и шепчешь его имя', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Снять длинное приватное видео только для партнёра, где ты ласкаешь себя и шепчешь его имя'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Утренний сонный секс сзади в позе ложки, не вставая из-под одеяла', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Утренний сонный секс сзади в позе ложки, не вставая из-под одеяла'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Провести вечер, где один из партнёров полностью командует, а второй беспрекословно выполняет желания', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Провести вечер, где один из партнёров полностью командует, а второй беспрекословно выполняет желания'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Добавить в секс вибратор или игрушку, чтобы усилить оргазм во время проникновения', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Добавить в секс вибратор или игрушку, чтобы усилить оргазм во время проникновения'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Секс на балконе номера в отеле или у панорамного окна ночью с выключенным светом', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Секс на балконе номера в отеле или у панорамного окна ночью с выключенным светом'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Быстрый спонтанный секс среди дня, когда есть ровно 10 минут и максимум адреналина', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Быстрый спонтанный секс среди дня, когда есть ровно 10 минут и максимум адреналина'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Устроить секс в тишине отеля или когда за стеной кто-то есть — сдерживать стоны и зажимать рот рукой', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Устроить секс в тишине отеля или когда за стеной кто-то есть — сдерживать стоны и зажимать рот рукой'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Попробовать медленный тантрический секс почти без движений, глядя прямо в глаза друг другу', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Попробовать медленный тантрический секс почти без движений, глядя прямо в глаза друг другу'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Сделать эротические фото в кружевном или полупрозрачном белье прямо перед зеркалом и скинуть днём', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Сделать эротические фото в кружевном или полупрозрачном белье прямо перед зеркалом и скинуть днём'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Попробовать секс с тёплым массажным маслом на всём теле, чтобы кожа блестела и скользила', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Попробовать секс с тёплым массажным маслом на всём теле, чтобы кожа блестела и скользила'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Устроить вечер, когда один из партнёров полностью пассивен 20 минут, а второй делает всё, что хочет', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Устроить вечер, когда один из партнёров полностью пассивен 20 минут, а второй делает всё, что хочет'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Целовать и посасывать внутреннюю сторону бёдер, специально не касаясь интимных мест первые 10 минут', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Целовать и посасывать внутреннюю сторону бёдер, специально не касаясь интимных мест первые 10 минут'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Секс в необычном месте квартиры — на стиральной машинке, на полу на ковре или у подоконника', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Секс в необычном месте квартиры — на стиральной машинке, на полу на ковре или у подоконника'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Попробовать игру в «можно трогать только ниже пояса» или наоборот «только выше пояса» 15 минут', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Попробовать игру в «можно трогать только ниже пояса» или наоборот «только выше пояса» 15 минут'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Снять красивое чёрно-белое видео вдвоём в полумраке, чтобы в кадре были только силуэты и руки', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Снять красивое чёрно-белое видео вдвоём в полумраке, чтобы в кадре были только силуэты и руки'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Устроить долгий петтинг через кружевное или тонкое хлопковое бельё, пока оно не станет мокрым', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Устроить долгий петтинг через кружевное или тонкое хлопковое бельё, пока оно не станет мокрым'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Попробовать чередовать нежные поцелуи в губы с резкими толчками в миссионерской позе', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Попробовать чередовать нежные поцелуи в губы с резкими толчками в миссионерской позе'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Использовать мягкую плётку или ладонь для лёгких игривых шлепков по попе и бёдрам', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Использовать мягкую плётку или ладонь для лёгких игривых шлепков по попе и бёдрам'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Отправить партнёру голосовое прямо во время мастурбации на расстоянии, описывая каждое движение', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Отправить партнёру голосовое прямо во время мастурбации на расстоянии, описывая каждое движение'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Надеть под пальто или тренч только красивое бельё и чулки и приехать в таком виде в гости', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Надеть под пальто или тренч только красивое бельё и чулки и приехать в таком виде в гости'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Секс на диване в гостиной под включённый фильм, который никто в итоге не смотрит', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Секс на диване в гостиной под включённый фильм, который никто в итоге не смотрит'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Попробовать позу наездницы максимально медленно, двигая бёдрами по кругу и упираясь руками в грудь', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Попробовать позу наездницы максимально медленно, двигая бёдрами по кругу и упираясь руками в грудь'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Ласкать партнёра языком по всему телу сверху вниз, оставляя влажные дорожки слюны', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Ласкать партнёра языком по всему телу сверху вниз, оставляя влажные дорожки слюны'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Устроить игру с таймером: каждые 3 минуты менять позу по звонку будильника', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Устроить игру с таймером: каждые 3 минуты менять позу по звонку будильника'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Секс сразу после тренировки или жаркого лета, когда тела слегка влажные и разгорячённые', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Секс сразу после тренировки или жаркого лета, когда тела слегка влажные и разгорячённые'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Попробовать лёгкое прикусывание шеи, плеч, мочек ушей и ягодиц прямо перед самым оргазмом', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Попробовать лёгкое прикусывание шеи, плеч, мочек ушей и ягодиц прямо перед самым оргазмом'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Сделать друг другу серию поцелуев через тонкую простыню или шёлк, чтобы усилить ожидание', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Сделать друг другу серию поцелуев через тонкую простыню или шёлк, чтобы усилить ожидание'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Устроить длинный вечерний секстинг с пошаговыми инструкциями: «сними это, потрогай здесь, запиши звук»', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Устроить длинный вечерний секстинг с пошаговыми инструкциями: «сними это, потрогай здесь, запиши звук»'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Попробовать секс в позе «ножницы» или сбоку лицом к лицу, переплетая ноги', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Попробовать секс в позе «ножницы» или сбоку лицом к лицу, переплетая ноги'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Оставить руки партнёра прижатыми над головой к подушке на протяжении всего секса в миссионерской', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Оставить руки партнёра прижатыми над головой к подушке на протяжении всего секса в миссионерской'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Включить громкий басовый плейлист и двигаться в постели чётко в такт музыке', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Включить громкий басовый плейлист и двигаться в постели чётко в такт музыке'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Попробовать прелюдию исключительно ртом и руками на диване, прежде чем перебраться в кровать', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Попробовать прелюдию исключительно ртом и руками на диване, прежде чем перебраться в кровать'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Подразнить партнёра лёгким вибромассажёром или кольцом для эрекции', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Подразнить партнёра лёгким вибромассажёром или кольцом для эрекции'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Устроить секс в чужом городе в новом съёмном номере в первые же полчаса после заселения', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Устроить секс в чужом городе в новом съёмном номере в первые же полчаса после заселения'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Попробовать лёгкие шёлковые наручники или повязку на руки, которые можно легко снять в любой момент', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Попробовать лёгкие шёлковые наручники или повязку на руки, которые можно легко снять в любой момент'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Раздевать партнёра очень медленно, целуя каждый открытый сантиметр кожи по очереди', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Раздевать партнёра очень медленно, целуя каждый открытый сантиметр кожи по очереди'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Секс с зажжёнными ароматическими свечами вокруг кровати и большим количеством комплиментов вслух', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Секс с зажжёнными ароматическими свечами вокруг кровати и большим количеством комплиментов вслух'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Провести утро выходного дня с двумя заходами секса подряд с перерывом на 15 минут в обнимку', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Провести утро выходного дня с двумя заходами секса подряд с перерывом на 15 минут в обнимку'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Попробовать позу, где партнёр сидит на краю кресла или кровати, а второй садится сверху лицом к лицу', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Попробовать позу, где партнёр сидит на краю кресла или кровати, а второй садится сверху лицом к лицу'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Начать ласки под тёплым пледом, пока рядом кто-то звонит по обычной связи или ничего не подозревает', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Начать ласки под тёплым пледом, пока рядом кто-то звонит по обычной связи или ничего не подозревает'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Сделать партнёру неожиданный чувственный подарок — танец в полумраке с постепенным раздеванием', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Сделать партнёру неожиданный чувственный подарок — танец в полумраке с постепенным раздеванием'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Попробовать эротические игры с кубиками или карточками заданий на поцелуи и прикосновения', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Попробовать эротические игры с кубиками или карточками заданий на поцелуи и прикосновения'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Устроить вечер «без рук»: ласкать партнёра до сильного возбуждения только губами, языком и дыханием', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Устроить вечер «без рук»: ласкать партнёра до сильного возбуждения только губами, языком и дыханием'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Секс на прохладной кожаной или шёлковой поверхности ради контраста с горячим телом', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Секс на прохладной кожаной или шёлковой поверхности ради контраста с горячим телом'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Довести партнёра до оргазма исключительно руками (фингеринг или дрочка), целуя в губы в этот момент', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Довести партнёра до оргазма исключительно руками (фингеринг или дрочка), целуя в губы в этот момент'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Попробовать позу сбоку «ложка» с глубоким проникновением и рукой на шее или груди партнёра', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Попробовать позу сбоку «ложка» с глубоким проникновением и рукой на шее или груди партнёра'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Устроить созвон по видео перед сном только в нижнем белье и довести друг друга словами и взглядом', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Устроить созвон по видео перед сном только в нижнем белье и довести друг друга словами и взглядом'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Попробовать использовать ароматный съедобный лубрикант или взбитые сливки во время оральных ласк', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Попробовать использовать ароматный съедобный лубрикант или взбитые сливки во время оральных ласк'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Попробовать секс при свете только одной ночной лампы с тенями на стене', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Попробовать секс при свете только одной ночной лампы с тенями на стене'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Весь вечер говорить партнёру на ухо короткие откровенные фразы о том, что хочется сделать с ним ночью', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Весь вечер говорить партнёру на ухо короткие откровенные фразы о том, что хочется сделать с ним ночью'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Попробовать позу «мостик» или с подушкой под тазом для более глубокого контакта', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Попробовать позу «мостик» или с подушкой под тазом для более глубокого контакта'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Секс после пары бокалов вина или шампанского, когда все зажимы уходят сами собой', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Секс после пары бокалов вина или шампанского, когда все зажимы уходят сами собой'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Попробовать дразнить клитор или головку члена самым кончиком языка на минимальной скорости', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Попробовать дразнить клитор или головку члена самым кончиком языка на минимальной скорости'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Устроить свидание с дресс-кодом: один в строгой рубашке/пиджаке, второй в кружевном белье и чулках', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Устроить свидание с дресс-кодом: один в строгой рубашке/пиджаке, второй в кружевном белье и чулках'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Секс в полной тишине, где слышно только сбившееся дыхание и скольжение тел', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Секс в полной тишине, где слышно только сбившееся дыхание и скольжение тел'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Попробовать раздельный старт: сначала 15 минут полностью посвятить удовольствию одного, потом второго', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Попробовать раздельный старт: сначала 15 минут полностью посвятить удовольствию одного, потом второго'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Прижать партнёра спиной к стене в прихожей и начать срывать одежду ещё до спальни', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Прижать партнёра спиной к стене в прихожей и начать срывать одежду ещё до спальни'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Секс на огромной куче подушек на полу посреди комнаты', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Секс на огромной куче подушек на полу посреди комнаты'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Попробовать мягко контролировать дыхание и ритм партнёра, положив ладонь на грудь или живот', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Попробовать мягко контролировать дыхание и ритм партнёра, положив ладонь на грудь или живот'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Устроить «горячий челлендж» на расстоянии: прислать 3 всё более откровенных фото за один час', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Устроить «горячий челлендж» на расстоянии: прислать 3 всё более откровенных фото за один час'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Попробовать в миссионерской позе положить обе ноги партнёра себе на плечи для максимальной глубины', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Попробовать в миссионерской позе положить обе ноги партнёра себе на плечи для максимальной глубины'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Сделать долгий массаж ягодиц и внутренней поверхности бёдер, плавно переходящий к ласкам половых губ/мошонки', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Сделать долгий массаж ягодиц и внутренней поверхности бёдер, плавно переходящий к ласкам половых губ/мошонки'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Попробовать секс в новом ракурсе — например, лёжа на самом краю кровати с опорой ногами в пол', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Попробовать секс в новом ракурсе — например, лёжа на самом краю кровати с опорой ногами в пол'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Заранее договориться, что сегодня на секс нет никаких ограничений по времени — хоть два часа с перерывами', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Заранее договориться, что сегодня на секс нет никаких ограничений по времени — хоть два часа с перерывами'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Попробовать во время поцелуев слегка потягивать партнёра за волосы у затылка', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Попробовать во время поцелуев слегка потягивать партнёра за волосы у затылка'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Устроить флирт-квест по квартире: оставлять записки с откровенными заданиями в разных комнатах', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Устроить флирт-квест по квартире: оставлять записки с откровенными заданиями в разных комнатах'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Попробовать одновременно ласкать грудь и целовать шею, задавая медленный вязкий темп бёдрами', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Попробовать одновременно ласкать грудь и целовать шею, задавая медленный вязкий темп бёдрами'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Провести целый час вдвоём в тёплой воде, пробуя разные углы и ласки руками', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Провести целый час вдвоём в тёплой воде, пробуя разные углы и ласки руками'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Попробовать после долгой разлуки устроить первый секс не спеша, заново изучая тело руками', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Попробовать после долгой разлуки устроить первый секс не спеша, заново изучая тело руками'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Секс в джакузи отеля с пузырьками и горячим паром', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Секс в джакузи отеля с пузырьками и горячим паром'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Попробовать использовать перышко или шёлковый платок по всему голому телу с завязанными глазами', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Попробовать использовать перышко или шёлковый платок по всему голому телу с завязанными глазами'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Устроить вечер, когда оба без одежды готовят ужин или смотрят фильм, пока напряжение не взорвётся', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Устроить вечер, когда оба без одежды готовят ужин или смотрят фильм, пока напряжение не взорвётся'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Попробовать одновременный оргазм с акцентом на стимуляцию клитора пальцами во время секса', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Попробовать одновременный оргазм с акцентом на стимуляцию клитора пальцами во время секса'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Попробовать завести партнёра исключительно голосовыми сообщениями в течение вечера без единого фото', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Попробовать завести партнёра исключительно голосовыми сообщениями в течение вечера без единого фото'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Сделать партнёру сюрприз в душе: зайти тихо сзади, обнять и начать целовать мокрую спину и шею', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Сделать партнёру сюрприз в душе: зайти тихо сзади, обнять и начать целовать мокрую спину и шею'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Попробовать секс на рассвете, когда в комнату уже попадает первый утренний свет', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Попробовать секс на рассвете, когда в комнату уже попадает первый утренний свет'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Попробовать сменить привычную роль: кто обычно пассивный — берёт полный контроль на всю ночь', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Попробовать сменить привычную роль: кто обычно пассивный — берёт полный контроль на всю ночь'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Устроить вечер с красивым комплектом чулок на поясе и туфлями на каблуке прямо в постели', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Устроить вечер с красивым комплектом чулок на поясе и туфлями на каблуке прямо в постели'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Попробовать дразнить партнёра через одежду в такси или поезде по пути домой', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Попробовать дразнить партнёра через одежду в такси или поезде по пути домой'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Попробовать прелюдию с поцелуями каждого пальца, ладони, запястья, постепенно поднимаясь к телу', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Попробовать прелюдию с поцелуями каждого пальца, ладони, запястья, постепенно поднимаясь к телу'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Устроить секс в гамаке или большом кресле-кровати на веранде ночью', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Устроить секс в гамаке или большом кресле-кровати на веранде ночью'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Попробовать во время близости шептать конкретные комплименты о вкусе и тепле кожи партнёра', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Попробовать во время близости шептать конкретные комплименты о вкусе и тепле кожи партнёра'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Провести ночной видеозвонок с бокалом вина и откровенной игрой в «правда или действие» на раздевание', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Провести ночной видеозвонок с бокалом вина и откровенной игрой в «правда или действие» на раздевание'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Попробовать после финала не вставать 20 минут, а остаться тесно прижатыми и перейти ко второму заходу', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Попробовать после финала не вставать 20 минут, а остаться тесно прижатыми и перейти ко второму заходу'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Устроить вечер с шёлковым халатом на голое тело, который развязывается буквально одним движением', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Устроить вечер с шёлковым халатом на голое тело, который развязывается буквально одним движением'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'MEDIUM', 'Попробовать целоваться в горячей сауне или бане, а потом резко остыть под прохладным душем и снова в кровать', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'MEDIUM' AND question_text = 'Попробовать целоваться в горячей сауне или бане, а потом резко остыть под прохладным душем и снова в кровать'
+);
+
 -- HOT
 INSERT INTO questions (game_key, level, question_text, enabled)
 SELECT 'intimate_night', 'HOT', 'Что из нашей прошлой близости до сих пор заставляет тебя мгновенно возбуждаться при одном воспоминании?', 1
@@ -2710,4 +3918,604 @@ INSERT INTO questions (game_key, level, question_text, enabled)
 SELECT 'intimate_night', 'HOT', 'Какую нашу самую пошлую ночь ты хотел бы повторить ровно один в один, только ещё дольше, громче и с финалом прямо на лицо или в рот?', 1
 WHERE NOT EXISTS (
   SELECT 1 FROM questions WHERE game_key = 'intimate_night' AND level = 'HOT' AND question_text = 'Какую нашу самую пошлую ночь ты хотел бы повторить ровно один в один, только ещё дольше, громче и с финалом прямо на лицо или в рот?'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Долгий глубокий минет с обильной слюной, зрительным контактом и финалом прямо в рот', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Долгий глубокий минет с обильной слюной, зрительным контактом и финалом прямо в рот'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Окончание прямо на лицо (камшот), на губы и грудь с поцелуями сразу после финала', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Окончание прямо на лицо (камшот), на губы и грудь с поцелуями сразу после финала'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Фейс-ситтинг без ограничений по времени, пока партнёрша не кончит прямо на лице', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Фейс-ситтинг без ограничений по времени, пока партнёрша не кончит прямо на лице'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Жёсткий секс раком (догги-стайл) с громкими шлепками по попе и тягой за волосы', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Жёсткий секс раком (догги-стайл) с громкими шлепками по попе и тягой за волосы'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Секс в позе 69 до одновременного или поочередного доведения друг друга языком до оргазма', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Секс в позе 69 до одновременного или поочередного доведения друг друга языком до оргазма'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Кримпай — кончить глубоко внутрь киски без резинки и продолжать двигаться, пока сперма не начнёт вытекать', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Кримпай — кончить глубоко внутрь киски без резинки и продолжать двигаться, пока сперма не начнёт вытекать'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Минет сразу после вагинального секса (слизать собственную смазку с члена и довести до конца)', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Минет сразу после вагинального секса (слизать собственную смазку с члена и довести до конца)'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Куни сразу после того, как парень кончил внутрь киски', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Куни сразу после того, как парень кончил внутрь киски'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Жёсткое доминирование с удержанием запястий за спиной, прижиманием к кровати и грязными командами', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Жёсткое доминирование с удержанием запястий за спиной, прижиманием к кровати и грязными командами'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Попробовать фейсфакинг (когда парень сам задаёт темп и глубину при минете)', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Попробовать фейсфакинг (когда парень сам задаёт темп и глубину при минете)'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Секс на заднем сиденье машины на ночной парковке с полным раздеванием снизу', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Секс на заднем сиденье машины на ночной парковке с полным раздеванием снизу'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Включённый вибратор внутри киски или на клиторе одновременно с сексом раком или минетом', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Включённый вибратор внутри киски или на клиторе одновременно с сексом раком или минетом'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Попробовать сквирт или интенсивную стимуляцию точки G пальцами до полного промокания простыни', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Попробовать сквирт или интенсивную стимуляцию точки G пальцами до полного промокания простыни'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Ласки анала языком (римминг) и пальцем во время минета или куни', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Ласки анала языком (римминг) и пальцем во время минета или куни'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Попробовать анальный секс с обильной смазкой, аккуратно и в спокойном темпе', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Попробовать анальный секс с обильной смазкой, аккуратно и в спокойном темпе'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Секс с анальной пробкой внутри во время обычного вагинального секса и минета', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Секс с анальной пробкой внутри во время обычного вагинального секса и минета'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Записать полноценное домашнее порно-видео на телефон (включая минет и финал) только для нашей пары', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Записать полноценное домашнее порно-видео на телефон (включая минет и финал) только для нашей пары'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Грязные разговоры (dirty talk) без всякой цензуры и запретов на протяжении всего траха', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Грязные разговоры (dirty talk) без всякой цензуры и запретов на протяжении всего траха'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Секс стоя у стены, подняв партнёршу на руки, или на самом краю высокого стола', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Секс стоя у стены, подняв партнёршу на руки, или на самом краю высокого стола'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Вечер эджинга: 3–4 раза довести партнёра до самой грани оргазма и резко остановиться перед финальным взрывом', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Вечер эджинга: 3–4 раза довести партнёра до самой грани оргазма и резко остановиться перед финальным взрывом'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Секс в полуобщественном месте с риском, что кто-то пройдёт мимо (лифт, подъезд, примерочная, туалет)', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Секс в полуобщественном месте с риском, что кто-то пройдёт мимо (лифт, подъезд, примерочная, туалет)'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'После окончания в рот — показать сперму на языке, проглотить и сразу глубоко поцеловаться', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'После окончания в рот — показать сперму на языке, проглотить и сразу глубоко поцеловаться'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Попробовать ролевую игру со строгим сценарием (незнакомцы в баре, начальник/подчинённая, жёсткий допрос)', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Попробовать ролевую игру со строгим сценарием (незнакомцы в баре, начальник/подчинённая, жёсткий допрос)'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Связать руки и завязать глаза одновременно, чтобы один партнёр полностью владел телом другого 20 минут', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Связать руки и завязать глаза одновременно, чтобы один партнёр полностью владел телом другого 20 минут'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Секс-марафон на всю ночь: минимум 3–4 захода подряд в разных позах и без спешки', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Секс-марафон на всю ночь: минимум 3–4 захода подряд в разных позах и без спешки'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Дрочить или тереть киску прямо перед лицом партнёра на камеру на расстоянии, не отводя глаз, пока не кончишь', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Дрочить или тереть киску прямо перед лицом партнёра на камеру на расстоянии, не отводя глаз, пока не кончишь'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Кончить на грудь или живот партнёрши и сразу размазать сперму по коже, продолжая целовать и сжимать грудь', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Кончить на грудь или живот партнёрши и сразу размазать сперму по коже, продолжая целовать и сжимать грудь'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Устроить вечер «никаких отказов» в пределах заранее оговорённых границ — любое 18+ желание выполняется сразу', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Устроить вечер «никаких отказов» в пределах заранее оговорённых границ — любое 18+ желание выполняется сразу'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Попробовать позу «сплющенный догги» (лёжа на животе с приподнятым тазом) с максимально глубокими толчками', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Попробовать позу «сплющенный догги» (лёжа на животе с приподнятым тазом) с максимально глубокими толчками'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Продолжить минет или дрочку сразу после первого оргазма на повышенной чувствительности, чтобы довести до второго захода', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Продолжить минет или дрочку сразу после первого оргазма на повышенной чувствительности, чтобы довести до второго захода'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Окончание на грудь, шею и губы сразу после долгой дрочки и поцелуя члена', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Окончание на грудь, шею и губы сразу после долгой дрочки и поцелуя члена'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Глубокий минет лёжа на краю кровати с запрокинутой вниз головой (когда член входит максимально ровно в горло)', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Глубокий минет лёжа на краю кровати с запрокинутой вниз головой (когда член входит максимально ровно в горло)'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Секс в обратной наезднице, когда видно каждый вход члена и можно громко шлёпать по ягодицам', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Секс в обратной наезднице, когда видно каждый вход члена и можно громко шлёпать по ягодицам'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Во время куни одновременно засунуть два пальца внутрь киски и ритмично стимулировать точку G', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Во время куни одновременно засунуть два пальца внутрь киски и ритмично стимулировать точку G'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'После окончания в рот нацедить сперму в бокал или на грудь и разделить её поцелуем или слизать', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'После окончания в рот нацедить сперму в бокал или на грудь и разделить её поцелуем или слизать'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Устроить жёсткую сессию с ошейником или поводком в роли хозяина и полностью покорного партнёра', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Устроить жёсткую сессию с ошейником или поводком в роли хозяина и полностью покорного партнёра'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Трахаться перед большим ростовым зеркалом раком, чтобы оба видели лицо, грудь и каждый толчок', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Трахаться перед большим ростовым зеркалом раком, чтобы оба видели лицо, грудь и каждый толчок'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Секс с прижиманием лица партнёрши в подушку или матрас сзади, держа за талию и волосы', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Секс с прижиманием лица партнёрши в подушку или матрас сзади, держа за талию и волосы'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Попробовать сперму на вкус прямо с пальцев или губ партнёра во время страстного поцелуя', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Попробовать сперму на вкус прямо с пальцев или губ партнёра во время страстного поцелуя'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Чередовать по очереди: 2 минуты глубокого минета, 2 минуты яростного куни, пока кто-то не сорвётся', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Чередовать по очереди: 2 минуты глубокого минета, 2 минуты яростного куни, пока кто-то не сорвётся'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Во время миссионерской позы придерживать горло рукой с лёгким контролем дыхания и смотреть прямо в глаза', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Во время миссионерской позы придерживать горло рукой с лёгким контролем дыхания и смотреть прямо в глаза'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Довести партнёра до оргазма только трением голой киски о член и лобок без проникновения (трибадизм/грайдинг)', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Довести партнёра до оргазма только трением голой киски о член и лобок без проникновения (трибадизм/грайдинг)'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Заставить партнёра кончить, приказав смотреть прямо в глаза и не отводить взгляд ни на секунду', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Заставить партнёра кончить, приказав смотреть прямо в глаза и не отводить взгляд ни на секунду'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Засунуть в киску 2–3 пальца или игрушку, пока партнёр одновременно делает минет или ласкает яйца ртом', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Засунуть в киску 2–3 пальца или игрушку, пока партнёр одновременно делает минет или ласкает яйца ртом'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Устроить грязный видеочат: дрочить на камеру крупным планом, показывая сперму или мокрую киску на пике', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Устроить грязный видеочат: дрочить на камеру крупным планом, показывая сперму или мокрую киску на пике'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Попробовать позу «куни стоя» — прижать партнёршу спиной к стене, закинуть одну ногу на плечо и вылизывать', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Попробовать позу «куни стоя» — прижать партнёршу спиной к стене, закинуть одну ногу на плечо и вылизывать'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Секс с использованием дистанционного вибратора (управляемого с телефона на расстоянии) прямо в общественном месте', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Секс с использованием дистанционного вибратора (управляемого с телефона на расстоянии) прямо в общественном месте'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Кончить партнёрше на попу раком, размазать сперму ладонями по ягодицам и сразу шлёпнуть', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Кончить партнёрше на попу раком, размазать сперму ладонями по ягодицам и сразу шлёпнуть'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Попробовать двойную стимуляцию клитора вибратором и языка партнёра одновременно', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Попробовать двойную стимуляцию клитора вибратором и языка партнёра одновременно'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Разрешить партнёру раздвинуть половые губы пальцами и долго рассматривать и целовать мокрую киску при ярком свете', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Разрешить партнёру раздвинуть половые губы пальцами и долго рассматривать и целовать мокрую киску при ярком свете'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Попробовать жёсткий квики на кухне или в прихожей с задранной юбкой и спущенными до колен трусиками', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Попробовать жёсткий квики на кухне или в прихожей с задранной юбкой и спущенными до колен трусиками'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Связать руки за спиной и поставить на колени перед собой, полностью управляя темпом минета', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Связать руки за спиной и поставить на колени перед собой, полностью управляя темпом минета'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Дать партнёру потрогать и подрочить член своей рукой прямо во время глубокого поцелуя с языком', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Дать партнёру потрогать и подрочить член своей рукой прямо во время глубокого поцелуя с языком'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Вылизывать клитор и анус по очереди в позе раком, пока партнёрша не начнёт буквально умолять войти членом', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Вылизывать клитор и анус по очереди в позе раком, пока партнёрша не начнёт буквально умолять войти членом'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Секс с повязкой на глазах и кляпом (или зажатым ртом рукой), чтобы остались только стоны в ладонь и толчки', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Секс с повязкой на глазах и кляпом (или зажатым ртом рукой), чтобы остались только стоны в ладонь и толчки'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Попробовать надолго замереть членом на самом входе в мокрую киску, заставляя партнёршу самой насаживаться глубже', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Попробовать надолго замереть членом на самом входе в мокрую киску, заставляя партнёршу самой насаживаться глубже'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Кончить прямо на язык, высунутый наружу, и сделать крупное фото спермы на губах и языке', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Кончить прямо на язык, высунутый наружу, и сделать крупное фото спермы на губах и языке'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Попробовать позу «амазонка» (когда парень лежит на спине с согнутыми ногами, а девушка сверху контролирует весь угол и глубину)', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Попробовать позу «амазонка» (когда парень лежит на спине с согнутыми ногами, а девушка сверху контролирует весь угол и глубину)'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Попробовать трахнуть девушку в чулках, туфлях на каблуках и без трусов, не снимая одежды полностью', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Попробовать трахнуть девушку в чулках, туфлях на каблуках и без трусов, не снимая одежды полностью'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Устроить соревнование: кто дольше продержится без оргазма во время одновременного орала в позе 69', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Устроить соревнование: кто дольше продержится без оргазма во время одновременного орала в позе 69'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'После секса с кримпаем сходить в душ и прямо там продолжить минет или второй раунд стоя', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'После секса с кримпаем сходить в душ и прямо там продолжить минет или второй раунд стоя'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Водить головкой члена по клитору и влажным губам, дразня входом, но не вставляя до тех пор, пока не попросит вслух', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Водить головкой члена по клитору и влажным губам, дразня входом, но не вставляя до тех пор, пока не попросит вслух'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Сделать серию громких шлепков по красной от ладоней попе перед тем, как резко войти до упора раком', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Сделать серию громких шлепков по красной от ладоней попе перед тем, как резко войти до упора раком'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Попробовать секс с тройным акцентом: палец или пробка в попе, член в киске и вибратор на клиторе', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Попробовать секс с тройным акцентом: палец или пробка в попе, член в киске и вибратор на клиторе'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Попробовать кончить дважды за один секс (для парня — без полного выхода, продолжая в более нежном темпе, или для девушки — серия оргазмов подряд)', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Попробовать кончить дважды за один секс (для парня — без полного выхода, продолжая в более нежном темпе, или для девушки — серия оргазмов подряд)'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Взять член в рот прямо после того, как вытащили из попки (только после тщательной гигиены/с презервативом при смене зоны — либо отдельно игрушки/пальцы)', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Взять член в рот прямо после того, как вытащили из попки (только после тщательной гигиены/с презервативом при смене зоны — либо отдельно игрушки/пальцы)'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Провести ночь «полного подчинения»: проигравший в мини-игру выполняет любые три 18+ приказа победителя', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Провести ночь «полного подчинения»: проигравший в мини-игру выполняет любые три 18+ приказа победителя'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Попробовать кончить на очки, щёки или лоб в стиле классического камшота и не стирать пару минут', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Попробовать кончить на очки, щёки или лоб в стиле классического камшота и не стирать пару минут'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Наносить тёплую смазку или масло прямо на член и грудь и делать титфак (секс между грудями) до самого финала', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Наносить тёплую смазку или масло прямо на член и грудь и делать титфак (секс между грудями) до самого финала'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Совместить титфак (член между грудями) с минетом: головка выходит прямо в открытый рот', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Совместить титфак (член между грудями) с минетом: головка выходит прямо в открытый рот'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Заставить партнёра громко и грязно проговорить вслух, чего именно ему хочется прямо сейчас, прежде чем войти', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Заставить партнёра громко и грязно проговорить вслух, чего именно ему хочется прямо сейчас, прежде чем войти'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Попробовать трахаться в ванной, сидя на краю, когда вода льётся прямо на тела', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Попробовать трахаться в ванной, сидя на краю, когда вода льётся прямо на тела'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Устроить ночной марафон по видеосвязи: каждый с игрушкой/рукой в кадре, диктуя друг другу скорость и позы', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Устроить ночной марафон по видеосвязи: каждый с игрушкой/рукой в кадре, диктуя друг другу скорость и позы'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Попробовать ласки клитора через тонкие мокрые кружевные трусики ртом и зубами перед тем, как их сдвинуть', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Попробовать ласки клитора через тонкие мокрые кружевные трусики ртом и зубами перед тем, как их сдвинуть'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Окончание прямо на киску снаружи (на клитор и половые губы), а потом растереть сперму по клитору, доведя девушку до оргазма', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Окончание прямо на киску снаружи (на клитор и половые губы), а потом растереть сперму по клитору, доведя девушку до оргазма'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Попробовать позу «сложенная пополам» (ноги закинуты высоко на грудь, таз максимально приподнят) для предельно глубокого входа', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Попробовать позу «сложенная пополам» (ноги закинуты высоко на грудь, таз максимально приподнят) для предельно глубокого входа'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Трахаться со связанными ногами или щиколотками (сведёнными вместе бёдрами), чтобы вход стал ещё уже и плотнее', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Трахаться со связанными ногами или щиколотками (сведёнными вместе бёдрами), чтобы вход стал ещё уже и плотнее'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Попробовать сдерживать оргазм девушки 2–3 раза подряд: останавливать язык за секунду до финала и снова начинать', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Попробовать сдерживать оргазм девушки 2–3 раза подряд: останавливать язык за секунду до финала и снова начинать'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Попробовать ролевую сцену «задержания/обыска» с прижиманием к стене, разведением ног и быстрым жёстким сексом', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Попробовать ролевую сцену «задержания/обыска» с прижиманием к стене, разведением ног и быстрым жёстким сексом'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Снять видео крупным планом, как сперма вытекает из киски после кримпая или стекает по груди', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Снять видео крупным планом, как сперма вытекает из киски после кримпая или стекает по груди'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Попробовать секс на балконе или у открытого окна ночью в одежде с оголённым только низом', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Попробовать секс на балконе или у открытого окна ночью в одежде с оголённым только низом'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Попробовать контролировать оргазм партнёра: «кончишь только тогда, когда я скажу, ни секундой раньше»', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Попробовать контролировать оргазм партнёра: «кончишь только тогда, когда я скажу, ни секундой раньше»'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Устроить секс-сессию с использованием льда во рту прямо во время минета или куни для резкого контраста температур', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Устроить секс-сессию с использованием льда во рту прямо во время минета или куни для резкого контраста температур'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Секс в кресле-мешке или на узком диване в максимально плотном контакте, когда невозможно отодвинуться', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Секс в кресле-мешке или на узком диване в максимально плотном контакте, когда невозможно отодвинуться'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Попробовать позу стоя: одна нога на краю кровати или стула, трахаться сзади, придерживая за плечи и шею', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Попробовать позу стоя: одна нога на краю кровати или стула, трахаться сзади, придерживая за плечи и шею'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Попробовать при минете глубоко задерживать член в горле на 3–5 секунд, пока слюна не польётся по подбородку', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Попробовать при минете глубоко задерживать член в горле на 3–5 секунд, пока слюна не польётся по подбородку'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Разрешить партнёру кончить внутрь киски дважды за одну ночь в разных позах', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Разрешить партнёру кончить внутрь киски дважды за одну ночь в разных позах'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Секс в темноте, но со вспышками или подсветкой телефона, направленной только на место проникновения', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Секс в темноте, но со вспышками или подсветкой телефона, направленной только на место проникновения'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Попробовать лёгкое порку ремнём или ладонью по ягодицам по счёту до пяти перед каждым новым раундом', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Попробовать лёгкое порку ремнём или ладонью по ягодицам по счёту до пяти перед каждым новым раундом'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Записать грязное голосовое прямо во время реального секса или мастурбации, чтобы включать его на расстоянии', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Записать грязное голосовое прямо во время реального секса или мастурбации, чтобы включать его на расстоянии'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Попробовать довести партнёра до оргазма, просто шепча ему на ухо пошлую фантазию и работая одной рукой', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Попробовать довести партнёра до оргазма, просто шепча ему на ухо пошлую фантазию и работая одной рукой'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Устроить игру «перерыв 5 минут»: после яркого финала просто лежать голыми с руками в интимных местах, пока не встанет снова', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Устроить игру «перерыв 5 минут»: после яркого финала просто лежать голыми с руками в интимных местах, пока не встанет снова'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Попробовать позу на коленях на полу на ковре — жёсткий догги с упором руками в диван или стену', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Попробовать позу на коленях на полу на ковре — жёсткий догги с упором руками в диван или стену'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Попробовать куни, когда девушка лежит поперёк кровати со свешенной головой, а парень стоит на коленях между ног', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Попробовать куни, когда девушка лежит поперёк кровати со свешенной головой, а парень стоит на коленях между ног'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Сделать так, чтобы партнёрша кончила на члене (от проникновения и трения о клитор) раньше, чем он войдёт в финальный разгон', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Сделать так, чтобы партнёрша кончила на члене (от проникновения и трения о клитор) раньше, чем он войдёт в финальный разгон'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Попробовать привязать руки к изголовью кровати, чтобы принимать любые ласки языком, игрушками и членом без возможности отвернуться', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Попробовать привязать руки к изголовью кровати, чтобы принимать любые ласки языком, игрушками и членом без возможности отвернуться'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Устроить ночную переписку с пошаговым живым контролем: «сейчас сними трусы, сядь перед камерой, покажи всё крупно и кончи по команде»', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Устроить ночную переписку с пошаговым живым контролем: «сейчас сними трусы, сядь перед камерой, покажи всё крупно и кончи по команде»'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Попробовать за одну ночь пройти весь цикл: грязный минет до финала, передышка с куни, жёсткий секс раком до кримпая и душ вдвоём', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Попробовать за одну ночь пройти весь цикл: грязный минет до финала, передышка с куни, жёсткий секс раком до кримпая и душ вдвоём'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Попробовать жёсткий секс у края высокого стола, когда партнёрша прогибается грудью на столешницу, а парень входит сзади стоя', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Попробовать жёсткий секс у края высокого стола, когда партнёрша прогибается грудью на столешницу, а парень входит сзади стоя'
+);
+
+INSERT INTO questions (game_key, level, question_text, enabled)
+SELECT 'fantasy_match', 'HOT', 'Устроить секс-утро в постели с грязными разговорами, поцелуями по всему телу и двумя разными финалами подряд', 1
+WHERE NOT EXISTS (
+  SELECT 1 FROM questions WHERE game_key = 'fantasy_match' AND level = 'HOT' AND question_text = 'Устроить секс-утро в постели с грязными разговорами, поцелуями по всему телу и двумя разными финалами подряд'
 );
