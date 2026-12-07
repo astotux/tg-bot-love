@@ -72,6 +72,27 @@ export class IntimateNightHandlers {
     }
 
     switch (action) {
+      case 'mode': {
+        const modeArg = args[0];
+        if (modeArg !== 'online' && modeArg !== 'in_person') {
+          return { handled: true, alertText: 'Некорректный формат игры.' };
+        }
+        this.service.setPlayMode(ctx.actorTelegramId, modeArg);
+        return { handled: true, syncBoth: true };
+      }
+
+      case 'toggle_mode': {
+        const nextMode = this.service.togglePlayMode(ctx.actorTelegramId);
+        return {
+          handled: true,
+          alertText:
+            nextMode === 'in_person'
+              ? 'Выбран формат: 🛋 Вживую'
+              : 'Выбран формат: 🌐 Онлайн',
+          syncBoth: true,
+        };
+      }
+
       case 'lvl': {
         if (session.status !== 'selecting_level') {
           return {
@@ -298,6 +319,17 @@ export class IntimateNightHandlers {
         if (session.status !== 'active' || session.current_question_id === null) {
           return { handled: true, alertText: 'Раунд уже переключён.', renderActorOnly: true };
         }
+
+        if (session.play_mode === 'in_person') {
+          this.service.advanceOrComplete(session, false);
+          return {
+            handled: true,
+            syncBoth: true,
+            moveGroupMessageToBottom: true,
+            preservePreviousIfRevealed: false,
+          };
+        }
+
         const answers = this.repos.answers.getAnswersForQuestion(
           session.id,
           session.current_question_id
@@ -349,7 +381,12 @@ export class IntimateNightHandlers {
 
   async handleMessage(ctx: GameContext, text: string): Promise<GameActionResult> {
     const session = ctx.session;
-    if (!session || session.status !== 'active' || session.current_question_id === null) {
+    if (
+      !session ||
+      session.status !== 'active' ||
+      session.current_question_id === null ||
+      session.play_mode === 'in_person'
+    ) {
       this.repos.userStates.clear(ctx.actorTelegramId);
       return { handled: false };
     }

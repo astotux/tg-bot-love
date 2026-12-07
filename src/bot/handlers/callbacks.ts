@@ -409,6 +409,24 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
           return;
         }
 
+        if (parts[1] === 'toggle_play_mode') {
+          const updated = repos.couples.togglePlayMode(couple.id) ?? couple;
+          const counts = repos.questions.countByLevel('intimate_night');
+          await renderViewInContext(
+            ctx.api,
+            deps,
+            { isGroupChat, chatId, userId, couple: updated },
+            buildSettingsView(repos, updated, userId, counts)
+          );
+          await ctx.answerCallbackQuery({
+            text:
+              updated.play_mode === 'in_person'
+                ? 'Формат игры: 🛋 Вживую (можно сразу листать вопросы).'
+                : 'Формат игры: 🌐 Онлайн (ответы обоих скрыты до раскрытия).',
+          });
+          return;
+        }
+
         if (parts[1] === 'toggle_autodelete') {
           const updated = repos.couples.toggleAutoDeleteGroupAnswers(couple.id) ?? couple;
           const counts = repos.questions.countByLevel('intimate_night');

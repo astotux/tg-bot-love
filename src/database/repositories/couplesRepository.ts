@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import Database from 'better-sqlite3';
-import { CoupleRecord } from '../../types/index.js';
+import { CoupleRecord, PlayMode } from '../../types/index.js';
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CODE_LENGTH = 6;
@@ -285,6 +285,55 @@ export class CouplesRepository {
       )
       .run(coupleId);
     return this.findById(coupleId);
+  }
+
+  setPlayMode(coupleId: number, mode: PlayMode): CoupleRecord | null {
+    const tx = this.db.transaction(() => {
+      this.db
+        .prepare(
+          `UPDATE couples
+           SET play_mode = ?,
+               play_mode_configured = 1,
+               updated_at = datetime('now')
+           WHERE id = ?`
+        )
+        .run(mode, coupleId);
+
+      // Sync any ongoing session for this couple immediately
+      this.db
+        .prepare(
+          `UPDATE sessions
+           SET play_mode = ?,
+               updated_at = datetime('now')
+           WHERE couple_id = ?
+             AND status IN ('selecting_level', 'active', 'paused')`
+        )
+        .run(mode, coupleId);
+
+      if (mode === 'in_person') {
+        const couple = this.findById(coupleId);
+        if (couple) {
+          this.db
+            .prepare(
+              `UPDATE user_states
+               SET state = 'idle', session_id = NULL, payload = NULL, updated_at = datetime('now')
+               WHERE user_id IN (?, ?) AND state IN ('awaiting_answer', 'confirming_overwrite')`
+            )
+            .run(couple.user_1_id, couple.user_2_id);
+        }
+      }
+
+      return this.findById(coupleId);
+    });
+
+    return tx();
+  }
+
+  togglePlayMode(coupleId: number): CoupleRecord | null {
+    const couple = this.findById(coupleId);
+    if (!couple) return null;
+    const nextMode: PlayMode = couple.play_mode === 'online' ? 'in_person' : 'online';
+    return this.setPlayMode(coupleId, nextMode);
   }
 
   ensurePreconfiguredCouple(user1Id: number, user2Id: number): CoupleRecord {

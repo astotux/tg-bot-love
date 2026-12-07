@@ -555,4 +555,44 @@ describe('Private Couple Telegram Bot E2E', () => {
     const gameStartEdit = [...calls].reverse().find((c) => c.method === 'editMessageText')!;
     expect(String(gameStartEdit.payload.text)).toContain('Правда или действие запущена!');
   });
+
+  it('supports first-launch Online vs In-Person mode selection, immediate Next Question in In-Person mode, and switching via Settings', async () => {
+    const app = createBotApp(makeConfig(dbPath, true), db);
+    attachMockTelegramApi(app, calls);
+
+    app.repos.questions.insertQuestion('intimate_night', 'MEDIUM', 'Живой вопрос 1', true);
+    app.repos.questions.insertQuestion('intimate_night', 'MEDIUM', 'Живой вопрос 2', true);
+
+    await app.bot.handleUpdate(textUpdate(1001, '/start'));
+
+    // First game launch asks for Online vs In-Person format
+    await app.bot.handleUpdate(callbackUpdate(1001, 'menu:play:intimate_night'));
+    const modePromptEdit = [...calls].reverse().find((c) => c.method === 'editMessageText')!;
+    expect(String(modePromptEdit.payload.text)).toContain('Как вы играете сегодня?');
+
+    // Choose In-Person ("Вживую")
+    await app.bot.handleUpdate(callbackUpdate(1001, 'game:intimate_night:mode:in_person'));
+    expect(app.accessControl.getActiveCouple(1001)!.play_mode).toBe('in_person');
+    expect(app.accessControl.getActiveCouple(1001)!.play_mode_configured).toBe(1);
+
+    const levelPromptEdit = [...calls].reverse().find((c) => c.method === 'editMessageText')!;
+    expect(String(levelPromptEdit.payload.text)).toContain('Вживую');
+
+    // Start MEDIUM -> Round 1 shows In-Person UI without "Ответить" button
+    await app.bot.handleUpdate(callbackUpdate(1001, 'game:intimate_night:lvl:MEDIUM'));
+    const round1Edit = [...calls].reverse().find((c) => c.method === 'editMessageText')!;
+    expect(String(round1Edit.payload.text)).toContain('Раунд 1 · 🛋 Вживую');
+
+    // Clicking Next advances straight to Round 2 without requiring any written answers!
+    await app.bot.handleUpdate(callbackUpdate(1001, 'game:intimate_night:next'));
+    const sessionRound2 = app.sessionManager.getOngoingSession(1001)!;
+    expect(sessionRound2.current_round).toBe(2);
+    expect(sessionRound2.play_mode).toBe('in_person');
+
+    // Switch back to Online via Settings mid-session
+    await app.bot.handleUpdate(callbackUpdate(1001, 'menu:settings'));
+    await app.bot.handleUpdate(callbackUpdate(1001, 'settings:toggle_play_mode'));
+    expect(app.accessControl.getActiveCouple(1001)!.play_mode).toBe('online');
+    expect(app.sessionManager.getOngoingSession(1001)!.play_mode).toBe('online');
+  });
 });

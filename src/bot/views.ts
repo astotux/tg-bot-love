@@ -255,6 +255,7 @@ export function buildSettingsView(
   const groupStatus = couple.group_chat_id
     ? `💬 Привязана (<code>${couple.group_chat_id}</code>)`
     : '📱 Не привязана (игра в личке)';
+  const playModeLabel = couple.play_mode === 'in_person' ? '🛋 Вживую' : '🌐 Онлайн';
   const autoDeleteLabel = couple.auto_delete_group_answers === 1 ? 'Вкл' : 'Выкл';
   const keepRevealsLabel = couple.keep_group_reveals === 1 ? 'Вкл' : 'Выкл';
 
@@ -265,6 +266,7 @@ export function buildSettingsView(
     `👤 ${escapeHtml(u2?.display_name ?? 'Партнёр 2')} (<code>${couple.user_2_id ?? '—'}</code>)`,
     '',
     `Ваше имя в играх: <b>${escapeHtml(actor?.display_name ?? 'Партнёр')}</b>`,
+    `Формат игры: <b>${playModeLabel}</b>`,
     `Беседа пары: ${groupStatus}`,
     `Удаление ответов в беседе: <b>${autoDeleteLabel}</b>`,
     `Оставлять раскрытые ответы в чате: <b>${keepRevealsLabel}</b>`,
@@ -277,6 +279,8 @@ export function buildSettingsView(
 
   const kb = new InlineKeyboard()
     .text('✏️ Изменить моё имя', 'settings:rename')
+    .row()
+    .text(`🎮 Формат игры: ${playModeLabel}`, 'settings:toggle_play_mode')
     .row()
     .text(`🧹 Удалять ответы в беседе: ${autoDeleteLabel}`, 'settings:toggle_autodelete')
     .row()

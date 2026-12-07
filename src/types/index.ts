@@ -30,6 +30,8 @@ export interface QuestionRecord {
 
 export type CoupleStatus = 'pending' | 'active' | 'unpaired';
 
+export type PlayMode = 'online' | 'in_person';
+
 export interface CoupleRecord {
   id: number;
   user_1_id: number;
@@ -40,6 +42,8 @@ export interface CoupleRecord {
   group_message_id: number | null;
   auto_delete_group_answers: number;
   keep_group_reveals: number;
+  play_mode: PlayMode;
+  play_mode_configured: number;
   created_at: string;
   updated_at: string;
 }
@@ -49,6 +53,7 @@ export interface SessionRecord {
   couple_id: number | null;
   game_key: string;
   level: QuestionLevel | null;
+  play_mode: PlayMode;
   user_1_id: number;
   user_2_id: number;
   status: SessionStatus;

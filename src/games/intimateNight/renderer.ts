@@ -14,6 +14,9 @@ export class IntimateNightRenderer {
     const { session } = data;
 
     if (session.status === 'selecting_level') {
+      if (!data.playModeConfigured) {
+        return this.renderPlayModeSelect();
+      }
       return this.renderLevelSelect(data);
     }
 
@@ -27,6 +30,10 @@ export class IntimateNightRenderer {
 
     if (!data.question) {
       return this.renderCompleted(data);
+    }
+
+    if (session.play_mode === 'in_person') {
+      return this.renderInPersonQuestion(data);
     }
 
     const user1Answered = data.answers.some((a) => a.user_id === session.user_1_id);
@@ -45,14 +52,44 @@ export class IntimateNightRenderer {
     );
   }
 
-  private renderLevelSelect(data: IntimateNightViewData): RenderedView {
-    const { levelCounts } = data;
+  private renderPlayModeSelect(): RenderedView {
     const text = [
       '🌙 <b>НАША ИНТИМНАЯ НОЧЬ</b>',
       '',
-      'Выберите уровень близости на этот вечер.',
-      'Каждый партнёр отвечает на вопрос независимо, а ответы откроются только после того, как ответят оба.',
+      'Как вы играете сегодня?',
       '',
+      '🌐 <b>Онлайн</b> — каждый отвечает текстом, ответы скрыты, пока не ответят оба.',
+      '🛋 <b>Вживую</b> — вы рядом, читаете вопрос вслух и просто переходите к следующему.',
+      '',
+      '<i>Формат можно будет в любой момент переключить перед стартом или в Настройках.</i>',
+    ].join('\n');
+
+    const kb = new InlineKeyboard()
+      .text('🌐 Онлайн (на расстоянии)', `${PREFIX}:mode:online`)
+      .row()
+      .text('🛋 Вживую (рядом)', `${PREFIX}:mode:in_person`)
+      .row()
+      .text('🏠 Главное меню', 'menu:main');
+
+    return { text, replyMarkup: kb, parseMode: 'HTML' };
+  }
+
+  private renderLevelSelect(data: IntimateNightViewData): RenderedView {
+    const { levelCounts, session } = data;
+    const isInPerson = session.play_mode === 'in_person';
+    const modeLine = isInPerson
+      ? 'Формат: <b>🛋 Вживую</b> (читаем вопрос и жмём «Следующий»)'
+      : 'Формат: <b>🌐 Онлайн</b> (ответы скрыты, пока не ответят оба)';
+    const toggleBtnLabel = isInPerson
+      ? '🔄 Переключить на: 🌐 Онлайн'
+      : '🔄 Переключить на: 🛋 Вживую';
+
+    const text = [
+      '🌙 <b>НАША ИНТИМНАЯ НОЧЬ</b>',
+      '',
+      modeLine,
+      '',
+      'Выберите уровень близости на этот вечер:',
       `🌸 <b>EASY</b> — нежные и тёплые вопросы (${levelCounts.EASY})`,
       `✨ <b>MEDIUM</b> — откровенные разговоры (${levelCounts.MEDIUM})`,
       `🔥 <b>HOT</b> — самые смелые желания (${levelCounts.HOT})`,
@@ -64,6 +101,35 @@ export class IntimateNightRenderer {
       .text(`✨ MEDIUM (${levelCounts.MEDIUM})`, `${PREFIX}:lvl:MEDIUM`)
       .row()
       .text(`🔥 HOT (${levelCounts.HOT})`, `${PREFIX}:lvl:HOT`)
+      .row()
+      .text(toggleBtnLabel, `${PREFIX}:toggle_mode`)
+      .row()
+      .text('🏠 Главное меню', 'menu:main');
+
+    return { text, replyMarkup: kb, parseMode: 'HTML' };
+  }
+
+  private renderInPersonQuestion(data: IntimateNightViewData): RenderedView {
+    const { session, question } = data;
+    const levelBadge = session.level ? formatLevelBadge(session.level) : '🌙';
+
+    const text = [
+      '🌙 <b>НАША ИНТИМНАЯ НОЧЬ</b>',
+      '',
+      `Раунд ${session.current_round} · 🛋 Вживую`,
+      levelBadge,
+      '',
+      '<b>Вопрос:</b>',
+      `«${escapeHtml(question!.question_text)}»`,
+      '',
+      '<i>Обсудите ответ вживую и нажимайте «Следующий вопрос».</i>',
+    ].join('\n');
+
+    const kb = new InlineKeyboard()
+      .text('🔥 Следующий вопрос', `${PREFIX}:next`)
+      .row()
+      .text('⏭ Пропустить', `${PREFIX}:skip`)
+      .text('⏸ Пауза', `${PREFIX}:pause`)
       .row()
       .text('🏠 Главное меню', 'menu:main');
 

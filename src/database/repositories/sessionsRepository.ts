@@ -1,5 +1,6 @@
 import Database from 'better-sqlite3';
 import {
+  PlayMode,
   QuestionLevel,
   SessionQuestionRecord,
   SessionRecord,
@@ -63,19 +64,19 @@ export class SessionsRepository {
     groupChatId?: number | null
   ): { session: SessionRecord; created: boolean } {
     const tx = this.db.transaction(() => {
-      const resolvedCoupleId =
-        coupleId ??
-        (
-          this.db
-            .prepare(
-              `SELECT id FROM couples
-               WHERE status = 'active'
-                 AND ((user_1_id = ? AND user_2_id = ?) OR (user_1_id = ? AND user_2_id = ?))
-               ORDER BY id DESC LIMIT 1`
-            )
-            .get(user1Id, user2Id, user2Id, user1Id) as { id: number } | undefined
-        )?.id ??
-        null;
+      const coupleRow = this.db
+        .prepare(
+          `SELECT id, play_mode FROM couples
+           WHERE status = 'active'
+             AND ((user_1_id = ? AND user_2_id = ?) OR (user_1_id = ? AND user_2_id = ?))
+           ORDER BY id DESC LIMIT 1`
+        )
+        .get(user1Id, user2Id, user2Id, user1Id) as
+        | { id: number; play_mode: PlayMode }
+        | undefined;
+
+      const resolvedCoupleId = coupleId ?? coupleRow?.id ?? null;
+      const playMode: PlayMode = coupleRow?.play_mode ?? 'online';
 
       const existing = this.findOngoingSession(user1Id, user2Id, resolvedCoupleId ?? undefined);
       if (existing && ACTIVE_STATUSES.includes(existing.status)) {
@@ -84,10 +85,18 @@ export class SessionsRepository {
 
       const result = this.db
         .prepare(
-          `INSERT INTO sessions (couple_id, game_key, level, user_1_id, user_2_id, status, current_round, group_chat_id)
-           VALUES (?, ?, NULL, ?, ?, ?, 0, ?)`
+          `INSERT INTO sessions (couple_id, game_key, level, play_mode, user_1_id, user_2_id, status, current_round, group_chat_id)
+           VALUES (?, ?, NULL, ?, ?, ?, ?, 0, ?)`
         )
-        .run(resolvedCoupleId, gameKey, user1Id, user2Id, initialStatus, groupChatId ?? null);
+        .run(
+          resolvedCoupleId,
+          gameKey,
+          playMode,
+          user1Id,
+          user2Id,
+          initialStatus,
+          groupChatId ?? null
+        );
 
       const createdSession = this.findById(Number(result.lastInsertRowid))!;
       return { session: createdSession, created: true };

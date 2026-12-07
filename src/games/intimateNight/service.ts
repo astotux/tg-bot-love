@@ -1,6 +1,7 @@
 import { Repositories } from '../../database/repositories/index.js';
 import {
   AnswerRecord,
+  PlayMode,
   QuestionLevel,
   QuestionRecord,
   SessionRecord,
@@ -14,6 +15,7 @@ export interface IntimateNightViewData {
   user2: UserRecord;
   answers: AnswerRecord[];
   levelCounts: Record<QuestionLevel, number>;
+  playModeConfigured: boolean;
 }
 
 export type AdvanceResult =
@@ -151,6 +153,20 @@ export class IntimateNightService {
     return { saved: true, alreadyExists: res.alreadyExists, bothAnswered };
   }
 
+  setPlayMode(userId: number, mode: PlayMode): void {
+    const couple = this.repos.couples.findActiveCoupleForUser(userId);
+    if (couple) {
+      this.repos.couples.setPlayMode(couple.id, mode);
+    }
+  }
+
+  togglePlayMode(userId: number): PlayMode {
+    const couple = this.repos.couples.findActiveCoupleForUser(userId);
+    if (!couple) return 'online';
+    const updated = this.repos.couples.togglePlayMode(couple.id);
+    return updated?.play_mode ?? 'online';
+  }
+
   getViewData(session: SessionRecord): IntimateNightViewData {
     const question =
       session.current_question_id !== null
@@ -176,6 +192,10 @@ export class IntimateNightService {
         : [];
 
     const levelCounts = this.getLevelCounts();
+    const couple = session.couple_id
+      ? this.repos.couples.findById(session.couple_id)
+      : this.repos.couples.findActiveCoupleForUser(session.user_1_id);
+    const playModeConfigured = couple ? couple.play_mode_configured === 1 : true;
 
     return {
       session,
@@ -184,6 +204,7 @@ export class IntimateNightService {
       user2,
       answers,
       levelCounts,
+      playModeConfigured,
     };
   }
 }
