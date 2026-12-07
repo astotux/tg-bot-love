@@ -19,6 +19,7 @@ export function registerInlineHandlers(bot: Bot<Context>, deps: HandlerDeps): vo
       if (!couple || couple.user_2_id === null) {
         const inviteRes = repos.couples.createOrRefreshInvite(userId, false);
         if (!inviteRes.ok || !inviteRes.couple.invite_code) {
+          logger.info('Answered inline_query (unpaired, no invite)', { userId, resultsCount: 0 });
           await ctx.answerInlineQuery([], { cache_time: 0, is_personal: true });
           return;
         }
@@ -46,6 +47,7 @@ export function registerInlineHandlers(bot: Bot<Context>, deps: HandlerDeps): vo
           }
         ).text(inviteText, { parse_mode: 'HTML' });
 
+        logger.info('Answered inline_query (unpaired invite)', { userId, resultsCount: 1 });
         await ctx.answerInlineQuery([result], {
           cache_time: 0,
           is_personal: true,
@@ -130,7 +132,13 @@ export function registerInlineHandlers(bot: Bot<Context>, deps: HandlerDeps): vo
         ? results.filter((r) => r.title.toLowerCase().includes(query))
         : results;
 
-      await ctx.answerInlineQuery(filtered.length > 0 ? filtered : results, {
+      const finalResults = filtered.length > 0 ? filtered : results;
+      logger.info('Answered inline_query (paired)', {
+        userId,
+        resultsCount: finalResults.length,
+      });
+
+      await ctx.answerInlineQuery(finalResults, {
         cache_time: 0,
         is_personal: true,
       });
