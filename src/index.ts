@@ -13,6 +13,8 @@ async function main(): Promise<void> {
   await app.bot.api.setMyCommands([
     { command: 'start', description: 'Главное меню' },
     { command: 'menu', description: 'Вернуться в главное меню' },
+    { command: 'next', description: 'Следующий вопрос в текущей игре' },
+    { command: 'here', description: 'Перенести текущую игру вниз чата' },
     { command: 'cancel', description: 'Остановить текущую игру' },
     { command: 'stats', description: 'Наша статистика' },
     { command: 'help', description: 'Справка и команды' },

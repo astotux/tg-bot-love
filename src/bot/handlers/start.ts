@@ -176,4 +176,99 @@ export function registerCommandHandlers(bot: Bot<Context>, deps: HandlerDeps): v
       }
     });
   });
+
+  bot.command('here', async (ctx) => {
+    const userId = ctx.from!.id;
+    const chatId = ctx.chat!.id;
+    const isGroupChat = isGroupChatType(ctx.chat?.type);
+    const couple = accessControl.getActiveCouple(userId);
+
+    if (!couple) {
+      await renderOnboardingForUser(ctx.api, deps, userId, chatId, {
+        isGroupChat,
+        botUsername: ctx.me?.username,
+        forceNewMessage: true,
+      });
+      return;
+    }
+
+    const rendered = await gameManager.renderOngoingSessionForUser(
+      ctx.api,
+      userId,
+      chatId,
+      isGroupChat,
+      true
+    );
+    if (!rendered) {
+      const view = buildMainMenuView(null);
+      if (isGroupChat) {
+        await renderer.renderToGroup(ctx.api, chatId, view, {
+          couple,
+          replaceMessage: true,
+          deletePrevious: true,
+        });
+      } else {
+        await renderer.renderForUser(ctx.api, userId, view, {
+          fallbackChatId: chatId,
+          forceNewMessage: true,
+        });
+      }
+    }
+  });
+
+  bot.command('next', async (ctx) => {
+    const userId = ctx.from!.id;
+    const chatId = ctx.chat!.id;
+    const isGroupChat = isGroupChatType(ctx.chat?.type);
+    const couple = accessControl.getActiveCouple(userId);
+
+    if (!couple) {
+      await renderOnboardingForUser(ctx.api, deps, userId, chatId, {
+        isGroupChat,
+        botUsername: ctx.me?.username,
+        forceNewMessage: true,
+      });
+      return;
+    }
+
+    const session = sessionManager.getOngoingSession(userId);
+    if (!session) {
+      const view = buildMainMenuView(null);
+      if (isGroupChat) {
+        await renderer.renderToGroup(ctx.api, chatId, view, {
+          couple,
+          replaceMessage: true,
+          deletePrevious: true,
+        });
+      } else {
+        await renderer.renderForUser(ctx.api, userId, view, {
+          fallbackChatId: chatId,
+          forceNewMessage: true,
+        });
+      }
+      return;
+    }
+
+    const res = await gameManager.handleGameCallback(
+      ctx.api,
+      session.game_key,
+      'next',
+      [],
+      userId,
+      chatId,
+      undefined,
+      isGroupChat
+    );
+
+    if (res.alertText) {
+      // e.g. still waiting for both answers -> bring current round down cleanly so they don't scroll up
+      await gameManager.renderOngoingSessionForUser(
+        ctx.api,
+        userId,
+        chatId,
+        isGroupChat,
+        true
+      );
+    }
+  });
 }

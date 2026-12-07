@@ -39,6 +39,7 @@ export interface CoupleRecord {
   group_chat_id: number | null;
   group_message_id: number | null;
   auto_delete_group_answers: number;
+  keep_group_reveals: number;
   created_at: string;
   updated_at: string;
 }
@@ -140,6 +141,10 @@ export interface GameActionResult {
   actorView?: RenderedView;
   /** Return to main menu for actor */
   returnToMainMenu?: boolean;
+  /** In group mode, send a fresh message at the bottom instead of editing in place */
+  moveGroupMessageToBottom?: boolean;
+  /** When moving to bottom, preserve the previous group message if keep_group_reveals is enabled */
+  preservePreviousIfRevealed?: boolean;
 }
 
 export interface GameModule {

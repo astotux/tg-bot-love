@@ -256,6 +256,7 @@ export function buildSettingsView(
     ? `💬 Привязана (<code>${couple.group_chat_id}</code>)`
     : '📱 Не привязана (игра в личке)';
   const autoDeleteLabel = couple.auto_delete_group_answers === 1 ? 'Вкл' : 'Выкл';
+  const keepRevealsLabel = couple.keep_group_reveals === 1 ? 'Вкл' : 'Выкл';
 
   const text = [
     '⚙️ <b>НАСТРОЙКИ ПАРЫ</b>',
@@ -266,6 +267,7 @@ export function buildSettingsView(
     `Ваше имя в играх: <b>${escapeHtml(actor?.display_name ?? 'Партнёр')}</b>`,
     `Беседа пары: ${groupStatus}`,
     `Удаление ответов в беседе: <b>${autoDeleteLabel}</b>`,
+    `Оставлять раскрытые ответы в чате: <b>${keepRevealsLabel}</b>`,
     '',
     '<b>Вопросы в базе (Наша интимная ночь):</b>',
     `• 🌸 EASY: ${questionCounts.EASY}`,
@@ -277,6 +279,8 @@ export function buildSettingsView(
     .text('✏️ Изменить моё имя', 'settings:rename')
     .row()
     .text(`🧹 Удалять ответы в беседе: ${autoDeleteLabel}`, 'settings:toggle_autodelete')
+    .row()
+    .text(`🗂 Оставлять ответы в чате: ${keepRevealsLabel}`, 'settings:toggle_keep_reveals')
     .row();
 
   if (couple.group_chat_id !== null) {
@@ -314,6 +318,8 @@ export function buildHelpView(): RenderedView {
     '<b>Команды:</b>',
     '/start — главное меню / подключение пары',
     '/menu — вернуться в главное меню',
+    '/next — следующий вопрос (удобно в беседе после обсуждения)',
+    '/here — перенести текущую карточку игры вниз чата',
     '/cancel — остановить текущую игру',
     '/stats — статистика вашей пары',
     '/help — эта справка',

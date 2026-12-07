@@ -13,6 +13,10 @@ export interface GroupRenderOptions {
   couple?: CoupleRecord | null;
   session?: SessionRecord | null;
   forceNewMessage?: boolean;
+  /** Delete (unless deletePrevious is false) the previous anchored message and send a fresh one at the bottom */
+  replaceMessage?: boolean;
+  /** When replaceMessage is true, whether to delete the old anchored message (defaults to true) */
+  deletePrevious?: boolean;
 }
 
 function isMessageNotModifiedError(err: unknown): boolean {
@@ -158,28 +162,44 @@ export class MessageRenderer {
     view: RenderedView,
     options: GroupRenderOptions = {}
   ): Promise<{ chatId: number; messageId: number } | null> {
-    const { couple = null, session = null, forceNewMessage = false } = options;
+    const {
+      couple = null,
+      session = null,
+      forceNewMessage = false,
+      replaceMessage = false,
+      deletePrevious = true,
+    } = options;
     const parseMode = view.parseMode ?? 'HTML';
-    const anchorMessageId = forceNewMessage
-      ? null
-      : this.resolveGroupAnchor(groupChatId, couple, session);
+    const existingAnchorId = this.resolveGroupAnchor(groupChatId, couple, session);
 
-    if (anchorMessageId) {
+    if (replaceMessage) {
+      if (deletePrevious && existingAnchorId) {
+        try {
+          await api.deleteMessage(groupChatId, existingAnchorId);
+        } catch (err) {
+          logger.debug('Could not delete previous bot message in group', {
+            groupChatId,
+            messageId: existingAnchorId,
+            err,
+          });
+        }
+      }
+    } else if (!forceNewMessage && existingAnchorId) {
       try {
-        await api.editMessageText(groupChatId, anchorMessageId, view.text, {
+        await api.editMessageText(groupChatId, existingAnchorId, view.text, {
           reply_markup: view.replyMarkup,
           parse_mode: parseMode,
         });
-        this.saveGroupAnchor(groupChatId, anchorMessageId, couple, session);
-        return { chatId: groupChatId, messageId: anchorMessageId };
+        this.saveGroupAnchor(groupChatId, existingAnchorId, couple, session);
+        return { chatId: groupChatId, messageId: existingAnchorId };
       } catch (err) {
         if (isMessageNotModifiedError(err)) {
-          this.saveGroupAnchor(groupChatId, anchorMessageId, couple, session);
-          return { chatId: groupChatId, messageId: anchorMessageId };
+          this.saveGroupAnchor(groupChatId, existingAnchorId, couple, session);
+          return { chatId: groupChatId, messageId: existingAnchorId };
         }
         logger.warn('Could not edit group anchored message, sending a new one', {
           groupChatId,
-          messageId: anchorMessageId,
+          messageId: existingAnchorId,
           err,
         });
       }

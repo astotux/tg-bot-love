@@ -35,7 +35,13 @@ export class GameManager {
     module: GameModule,
     session: SessionRecord,
     couple: CoupleRecord,
-    options?: { actorId?: number; actorChatId?: number; isGroupChat?: boolean }
+    options?: {
+      actorId?: number;
+      actorChatId?: number;
+      isGroupChat?: boolean;
+      moveGroupMessageToBottom?: boolean;
+      preservePreviousIfRevealed?: boolean;
+    }
   ): Promise<void> {
     const useGroupTarget =
       Boolean(options?.isGroupChat) ||
@@ -45,9 +51,15 @@ export class GameManager {
       const targetGroupId = session.group_chat_id ?? couple.group_chat_id ?? options?.actorChatId;
       if (targetGroupId !== undefined && targetGroupId !== null) {
         const groupView = module.render(session, 0, true);
+        const replaceMessage = Boolean(options?.moveGroupMessageToBottom);
+        const deletePrevious = !(
+          options?.preservePreviousIfRevealed && couple.keep_group_reveals === 1
+        );
         await this.renderer.renderToGroup(api, targetGroupId, groupView, {
           couple,
           session,
+          replaceMessage,
+          deletePrevious,
         });
         return;
       }
@@ -245,7 +257,8 @@ export class GameManager {
     api: Api,
     actorTelegramId: number,
     actorChatId?: number,
-    isGroupChat = false
+    isGroupChat = false,
+    replaceMessage = false
   ): Promise<boolean> {
     const couple = this.accessControl.getActiveCouple(actorTelegramId);
     const session = this.sessionManager.getOngoingSession(actorTelegramId);
@@ -255,7 +268,12 @@ export class GameManager {
 
     if (isGroupChat && actorChatId !== undefined) {
       const view = module.render(session, 0, true);
-      await this.renderer.renderToGroup(api, actorChatId, view, { couple, session });
+      await this.renderer.renderToGroup(api, actorChatId, view, {
+        couple,
+        session,
+        replaceMessage,
+        deletePrevious: true,
+      });
       return true;
     }
 
@@ -263,6 +281,7 @@ export class GameManager {
     await this.renderer.renderForUser(api, actorTelegramId, view, {
       session,
       fallbackChatId: actorChatId ?? actorTelegramId,
+      forceNewMessage: replaceMessage,
     });
     return true;
   }
@@ -303,11 +322,21 @@ export class GameManager {
         actorId: actorTelegramId,
         actorChatId,
         isGroupChat,
+        moveGroupMessageToBottom: result.moveGroupMessageToBottom,
+        preservePreviousIfRevealed: result.preservePreviousIfRevealed,
       });
     } else if (result.renderActorOnly) {
       if (isGroupChat && actorChatId !== undefined) {
         const view = module.render(session, 0, true);
-        await this.renderer.renderToGroup(api, actorChatId, view, { couple, session });
+        const deletePrevious = !(
+          result.preservePreviousIfRevealed && couple.keep_group_reveals === 1
+        );
+        await this.renderer.renderToGroup(api, actorChatId, view, {
+          couple,
+          session,
+          replaceMessage: Boolean(result.moveGroupMessageToBottom),
+          deletePrevious,
+        });
       } else {
         const view: RenderedView = module.render(session, actorTelegramId, false);
         await this.renderer.renderForUser(api, actorTelegramId, view, {

@@ -275,6 +275,18 @@ export class CouplesRepository {
     return this.findById(coupleId);
   }
 
+  toggleKeepGroupReveals(coupleId: number): CoupleRecord | null {
+    this.db
+      .prepare(
+        `UPDATE couples
+         SET keep_group_reveals = CASE WHEN keep_group_reveals = 1 THEN 0 ELSE 1 END,
+             updated_at = datetime('now')
+         WHERE id = ?`
+      )
+      .run(coupleId);
+    return this.findById(coupleId);
+  }
+
   ensurePreconfiguredCouple(user1Id: number, user2Id: number): CoupleRecord {
     const tx = this.db.transaction(() => {
       const existing = this.db

@@ -426,6 +426,24 @@ export function registerCallbackHandlers(bot: Bot<Context>, deps: HandlerDeps): 
           });
           return;
         }
+
+        if (parts[1] === 'toggle_keep_reveals') {
+          const updated = repos.couples.toggleKeepGroupReveals(couple.id) ?? couple;
+          const counts = repos.questions.countByLevel('intimate_night');
+          await renderViewInContext(
+            ctx.api,
+            deps,
+            { isGroupChat, chatId, userId, couple: updated },
+            buildSettingsView(repos, updated, userId, counts)
+          );
+          await ctx.answerCallbackQuery({
+            text:
+              updated.keep_group_reveals === 1
+                ? 'Раскрытые ответы будут оставаться в истории беседы.'
+                : 'Старые ответы будут удаляться при переходе к следующему вопросу.',
+          });
+          return;
+        }
       }
 
       if (domain === 'game') {

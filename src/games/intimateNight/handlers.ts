@@ -46,15 +46,20 @@ export class IntimateNightHandlers {
         if (!res.ok) {
           return { handled: true, alertText: res.reason, syncBoth: true };
         }
-        return { handled: true, syncBoth: true };
+        return {
+          handled: true,
+          syncBoth: true,
+          moveGroupMessageToBottom: true,
+          preservePreviousIfRevealed: false,
+        };
       }
-      return { handled: true, syncBoth: true };
+      return { handled: true, syncBoth: true, moveGroupMessageToBottom: true };
     }
 
     if (action === 'new_lvl') {
       const [u1, u2] = ctx.coupleIds;
       this.service.getOrStartSession(u1, u2);
-      return { handled: true, syncBoth: true };
+      return { handled: true, syncBoth: true, moveGroupMessageToBottom: true };
     }
 
     const session = ctx.session;
@@ -83,7 +88,7 @@ export class IntimateNightHandlers {
         if (!res.ok) {
           return { handled: true, alertText: res.reason };
         }
-        return { handled: true, syncBoth: true };
+        return { handled: true, syncBoth: true, moveGroupMessageToBottom: true };
       }
 
       case 'ans': {
@@ -217,7 +222,7 @@ export class IntimateNightHandlers {
         }
 
         if (parsed?.pendingText && parsed.questionId === session.current_question_id) {
-          this.service.saveAnswer(
+          const saveRes = this.service.saveAnswer(
             session.id,
             session.current_question_id,
             ctx.actorTelegramId,
@@ -229,6 +234,7 @@ export class IntimateNightHandlers {
             handled: true,
             alertText: 'Ответ обновлён.',
             syncBoth: true,
+            moveGroupMessageToBottom: saveRes.bothAnswered,
           };
         }
 
@@ -280,7 +286,12 @@ export class IntimateNightHandlers {
           return { handled: true, alertText: 'Игра сейчас не активна.', renderActorOnly: true };
         }
         this.service.advanceOrComplete(session, true);
-        return { handled: true, syncBoth: true };
+        return {
+          handled: true,
+          syncBoth: true,
+          moveGroupMessageToBottom: true,
+          preservePreviousIfRevealed: false,
+        };
       }
 
       case 'next': {
@@ -302,7 +313,12 @@ export class IntimateNightHandlers {
         }
 
         this.service.advanceOrComplete(session, false);
-        return { handled: true, syncBoth: true };
+        return {
+          handled: true,
+          syncBoth: true,
+          moveGroupMessageToBottom: true,
+          preservePreviousIfRevealed: true,
+        };
       }
 
       case 'pause': {
@@ -318,7 +334,7 @@ export class IntimateNightHandlers {
           return { handled: true, renderActorOnly: true };
         }
         this.service.resumeSession(session.id);
-        return { handled: true, syncBoth: true };
+        return { handled: true, syncBoth: true, moveGroupMessageToBottom: true };
       }
 
       case 'finish': {
@@ -426,6 +442,7 @@ export class IntimateNightHandlers {
     return {
       handled: true,
       syncBoth: true,
+      moveGroupMessageToBottom: saveRes.bothAnswered,
     };
   }
 }

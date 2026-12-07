@@ -211,12 +211,14 @@ describe('Private Couple Telegram Bot E2E', () => {
     expect(String(newCalls[0].payload.text)).toContain('другой паре');
   });
 
-  it('supports full group chat flow: pair by code, ignore casual chat, answer via Reply or button, and do not butt in during post-reveal discussion', async () => {
+  it('supports full group chat flow: pair by code, ignore casual chat, answer via Reply or button, move reveal to bottom, /next, /here, and keep_group_reveals toggle', async () => {
     const app = createBotApp(makeConfig(dbPath, false), db);
     attachMockTelegramApi(app, calls);
 
     const GROUP_ID = -9001;
-    app.repos.questions.insertQuestion('intimate_night', 'HOT', 'Горячий вопрос в беседе', true);
+    app.repos.questions.insertQuestion('intimate_night', 'HOT', 'Горячий вопрос 1', true);
+    app.repos.questions.insertQuestion('intimate_night', 'HOT', 'Горячий вопрос 2', true);
+    app.repos.questions.insertQuestion('intimate_night', 'HOT', 'Горячий вопрос 3', true);
 
     // 1. User 5001 starts in group -> invites -> User 5002 joins by 6-char code
     await app.bot.handleUpdate(textUpdate(5001, '/start', 'group', GROUP_ID));
@@ -228,6 +230,7 @@ describe('Private Couple Telegram Bot E2E', () => {
 
     const couple = app.accessControl.getActiveCouple(5001)!;
     expect(couple.group_chat_id).toBe(GROUP_ID);
+    expect(couple.keep_group_reveals).toBe(0);
 
     // 2. Casual chatter in group when no game is active -> bot does NOT react
     const beforeChatter = calls.length;
@@ -240,8 +243,8 @@ describe('Private Couple Telegram Bot E2E', () => {
     await app.bot.handleUpdate(callbackUpdate(5001, 'game:intimate_night:lvl:HOT', 101, 'group', GROUP_ID));
 
     const session = app.sessionManager.getOngoingSession(5001)!;
-    const gameMsgId = session.group_message_id!;
-    expect(gameMsgId).toBeGreaterThan(0);
+    const round1MsgId = session.group_message_id!;
+    expect(round1MsgId).toBeGreaterThan(0);
 
     // 4. Casual message during active round WITHOUT pressing "Ответить" or replying -> ignored!
     const beforeCasualMidRound = calls.length;
@@ -249,31 +252,70 @@ describe('Private Couple Telegram Bot E2E', () => {
     expect(calls.length).toBe(beforeCasualMidRound);
 
     // 5. Partner 5001 answers directly via REPLY to the game message (no button press needed!)
-    await app.bot.handleUpdate(textUpdate(5001, 'Ответ через реплай', 'group', GROUP_ID, gameMsgId));
+    await app.bot.handleUpdate(textUpdate(5001, 'Ответ через реплай', 'group', GROUP_ID, round1MsgId));
 
     const afterReplyEdit = [...calls].reverse().find((c) => c.method === 'editMessageText')!;
     expect(String(afterReplyEdit.payload.text)).toContain('ответ получен');
     expect(String(afterReplyEdit.payload.text)).not.toContain('Ответ через реплай');
-    // Default auto-delete is OFF -> deleteMessage must NOT be called
-    expect(calls.some((c) => c.method === 'deleteMessage')).toBe(false);
 
     // 6. Partner 5002 clicks "Ответить" -> question stays visible; then sends answer in group
-    await app.bot.handleUpdate(callbackUpdate(5002, 'game:intimate_night:ans', gameMsgId, 'group', GROUP_ID));
+    await app.bot.handleUpdate(callbackUpdate(5002, 'game:intimate_night:ans', round1MsgId, 'group', GROUP_ID));
     const afterAnsBtn = [...calls].reverse().find((c) => c.method === 'editMessageText')!;
-    expect(String(afterAnsBtn.payload.text)).toContain('Горячий вопрос в беседе');
+    expect(String(afterAnsBtn.payload.text)).toContain('Раунд 1');
 
+    const deletesBeforeReveal = calls.filter((c) => c.method === 'deleteMessage').length;
     await app.bot.handleUpdate(textUpdate(5002, 'Ответ через кнопку', 'group', GROUP_ID));
 
-    const revealEdit = [...calls].reverse().find((c) => c.method === 'editMessageText')!;
-    expect(String(revealEdit.payload.text)).toContain('НАШИ ОТВЕТЫ');
-    expect(String(revealEdit.payload.text)).toContain('Ответ через реплай');
-    expect(String(revealEdit.payload.text)).toContain('Ответ через кнопку');
+    // Reveal deletes old question message and sends fresh message at the bottom
+    const deleteCallsAfterReveal = calls.filter((c) => c.method === 'deleteMessage');
+    expect(deleteCallsAfterReveal.length).toBe(deletesBeforeReveal + 1);
+    expect(deleteCallsAfterReveal[deleteCallsAfterReveal.length - 1].payload.message_id).toBe(round1MsgId);
+
+    const revealSend = [...calls].reverse().find((c) => c.method === 'sendMessage')!;
+    expect(String(revealSend.payload.text)).toContain('НАШИ ОТВЕТЫ');
+    expect(String(revealSend.payload.text)).toContain('Ответ через реплай');
+    expect(String(revealSend.payload.text)).toContain('Ответ через кнопку');
+
+    const revealMsgId = app.sessionManager.getOngoingSession(5001)!.group_message_id!;
+    expect(revealMsgId).toBeGreaterThan(round1MsgId);
 
     // 7. After BOTH answered, replying to the game message or chatting while discussing -> bot must NOT butt in!
     const beforeDiscussion = calls.length;
-    await app.bot.handleUpdate(textUpdate(5001, 'ого какой ответ!', 'group', GROUP_ID, gameMsgId));
+    await app.bot.handleUpdate(textUpdate(5001, 'ого какой ответ!', 'group', GROUP_ID, revealMsgId));
     await app.bot.handleUpdate(textUpdate(5002, 'ага, мне тоже понравилось', 'group', GROUP_ID));
     expect(calls.length).toBe(beforeDiscussion);
+
+    // 8. /next with keep_group_reveals=0 (default): deletes revealMsgId and sends Round 2 at bottom
+    const deletesBeforeNext1 = calls.filter((c) => c.method === 'deleteMessage').length;
+    await app.bot.handleUpdate(textUpdate(5001, '/next', 'group', GROUP_ID));
+    const sessionAfterNext1 = app.sessionManager.getOngoingSession(5001)!;
+    expect(sessionAfterNext1.current_round).toBe(2);
+    expect(calls.filter((c) => c.method === 'deleteMessage').length).toBe(deletesBeforeNext1 + 1);
+    const round2MsgId = sessionAfterNext1.group_message_id!;
+    expect(round2MsgId).toBeGreaterThan(revealMsgId);
+
+    // 9. /here brings Round 2 card to the bottom and deletes the previous Round 2 card
+    const deletesBeforeHere = calls.filter((c) => c.method === 'deleteMessage').length;
+    await app.bot.handleUpdate(textUpdate(5002, '/here', 'group', GROUP_ID));
+    const round2MovedMsgId = app.sessionManager.getOngoingSession(5001)!.group_message_id!;
+    expect(round2MovedMsgId).toBeGreaterThan(round2MsgId);
+    expect(calls.filter((c) => c.method === 'deleteMessage').length).toBe(deletesBeforeHere + 1);
+
+    // 10. Enable keep_group_reveals=1 -> answer Round 2 -> reveal -> /next MUST NOT delete the revealed answers!
+    await app.bot.handleUpdate(callbackUpdate(5001, 'settings:toggle_keep_reveals', round2MovedMsgId, 'group', GROUP_ID));
+    expect(app.accessControl.getActiveCouple(5001)!.keep_group_reveals).toBe(1);
+
+    await app.bot.handleUpdate(textUpdate(5001, 'Р2 ответ 1', 'group', GROUP_ID, round2MovedMsgId));
+    await app.bot.handleUpdate(textUpdate(5002, 'Р2 ответ 2', 'group', GROUP_ID, round2MovedMsgId));
+    const round2RevealMsgId = app.sessionManager.getOngoingSession(5001)!.group_message_id!;
+
+    const deletesBeforeNext2 = calls.filter((c) => c.method === 'deleteMessage').length;
+    await app.bot.handleUpdate(textUpdate(5001, '/next', 'group', GROUP_ID));
+    const sessionAfterNext2 = app.sessionManager.getOngoingSession(5001)!;
+    expect(sessionAfterNext2.current_round).toBe(3);
+    // Old revealed answers message is preserved!
+    expect(calls.filter((c) => c.method === 'deleteMessage').length).toBe(deletesBeforeNext2);
+    expect(sessionAfterNext2.group_message_id!).toBeGreaterThan(round2RevealMsgId);
   });
 
   it('supports invite link (6-char code), manual code join, single-use codes, unpairing, and strict couple isolation', async () => {
