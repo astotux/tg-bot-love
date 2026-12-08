@@ -238,6 +238,119 @@ export class SessionsRepository {
     return tx();
   }
 
+  startTurnBasedLevel(sessionId: number, level: QuestionLevel): SessionRecord {
+    this.db
+      .prepare(
+        `UPDATE sessions
+         SET level = ?,
+             status = 'active',
+             current_round = 1,
+             current_question_id = NULL,
+             updated_at = datetime('now')
+         WHERE id = ?`
+      )
+      .run(level, sessionId);
+    return this.findById(sessionId)!;
+  }
+
+  assignTurnQuestion(sessionId: number, questionId: number): SessionRecord {
+    const tx = this.db.transaction(() => {
+      const session = this.findById(sessionId);
+      if (!session) throw new Error(`Session ${sessionId} not found`);
+
+      this.db
+        .prepare(
+          `UPDATE sessions
+           SET current_question_id = ?,
+               status = 'active',
+               updated_at = datetime('now')
+           WHERE id = ?`
+        )
+        .run(questionId, sessionId);
+
+      this.db
+        .prepare(
+          `INSERT OR IGNORE INTO session_questions (session_id, question_id, round_number, status)
+           VALUES (?, ?, ?, 'active')`
+        )
+        .run(sessionId, questionId, session.current_round);
+
+      return this.findById(sessionId)!;
+    });
+
+    return tx();
+  }
+
+  replaceTurnQuestion(sessionId: number, newQuestionId: number): SessionRecord {
+    const tx = this.db.transaction(() => {
+      const session = this.findById(sessionId);
+      if (!session) throw new Error(`Session ${sessionId} not found`);
+
+      if (session.current_question_id !== null) {
+        this.db
+          .prepare(
+            `UPDATE session_questions
+             SET status = 'skipped'
+             WHERE session_id = ? AND question_id = ?`
+          )
+          .run(sessionId, session.current_question_id);
+      }
+
+      this.db
+        .prepare(
+          `UPDATE sessions
+           SET current_question_id = ?,
+               updated_at = datetime('now')
+           WHERE id = ?`
+        )
+        .run(newQuestionId, sessionId);
+
+      this.db
+        .prepare(
+          `INSERT OR IGNORE INTO session_questions (session_id, question_id, round_number, status)
+           VALUES (?, ?, ?, 'active')`
+        )
+        .run(sessionId, newQuestionId, session.current_round);
+
+      return this.findById(sessionId)!;
+    });
+
+    return tx();
+  }
+
+  advanceTurn(sessionId: number, markSkipped: boolean): SessionRecord {
+    const tx = this.db.transaction(() => {
+      const session = this.findById(sessionId);
+      if (!session) throw new Error(`Session ${sessionId} not found`);
+
+      if (session.current_question_id !== null) {
+        this.db
+          .prepare(
+            `UPDATE session_questions
+             SET status = ?
+             WHERE session_id = ? AND question_id = ?`
+          )
+          .run(markSkipped ? 'skipped' : 'answered', sessionId, session.current_question_id);
+      }
+
+      const nextRound = session.current_round + 1;
+      this.db
+        .prepare(
+          `UPDATE sessions
+           SET current_round = ?,
+               current_question_id = NULL,
+               status = 'active',
+               updated_at = datetime('now')
+           WHERE id = ?`
+        )
+        .run(nextRound, sessionId);
+
+      return this.findById(sessionId)!;
+    });
+
+    return tx();
+  }
+
   markCurrentQuestionSkipped(sessionId: number): void {
     const session = this.findById(sessionId);
     if (!session || session.current_question_id === null) return;

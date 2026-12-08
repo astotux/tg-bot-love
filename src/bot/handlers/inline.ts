@@ -119,6 +119,23 @@ export function registerInlineHandlers(bot: Bot<Context>, deps: HandlerDeps): vo
         )
       );
 
+      results.push(
+        InlineQueryResultBuilder.article('play_truth_or_dare', '🎲 Правда или действие 18+', {
+          description: 'Откровенные вопросы и смелые задания (Онлайн / Вживую)',
+          reply_markup: new InlineKeyboard()
+            .text('🎲 Начать «Правда или действие»', 'menu:play:truth_or_dare')
+            .row()
+            .text('🏠 Главное меню', 'menu:main'),
+        }).text(
+          [
+            '🎲 <b>ПРАВДА ИЛИ ДЕЙСТВИЕ 18+</b>',
+            '',
+            'По очереди выбирайте 💬 Правду или ⚡ Действие — для расстояния или вживую.',
+          ].join('\n'),
+          { parse_mode: 'HTML' }
+        )
+      );
+
       const stats = repos.history.getStats(couple.user_1_id, couple.user_2_id);
       const statsView = buildStatsView(stats);
       results.push(

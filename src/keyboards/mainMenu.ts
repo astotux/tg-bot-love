@@ -29,6 +29,8 @@ export function buildMainMenuView(
     .row()
     .text('🔥 Совпадение фантазий', 'menu:play:fantasy_match')
     .row()
+    .text('🎲 Правда или действие 18+', 'menu:play:truth_or_dare')
+    .row()
     .text('📊 Наша статистика', 'menu:stats')
     .text('📖 История игр', 'menu:history:0')
     .row()

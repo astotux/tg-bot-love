@@ -521,15 +521,15 @@ describe('Private Couple Telegram Bot E2E', () => {
     attachMockTelegramApi(app, calls);
 
     const customGame: GameModule = {
-      id: 'truth_or_dare',
-      name: 'Правда или действие',
-      emoji: '🎲',
+      id: 'quiz_custom',
+      name: 'Викторина для двоих',
+      emoji: '🧠',
       description: 'Тестовый модульный режим',
       async start() {
         return {
           handled: true,
           actorView: {
-            text: '🎲 Правда или действие запущена!',
+            text: '🧠 Викторина для двоих запущена!',
             replyMarkup: new InlineKeyboard().text('🏠 Меню', 'menu:main'),
             parseMode: 'HTML',
           },
@@ -552,11 +552,11 @@ describe('Private Couple Telegram Bot E2E', () => {
     await app.bot.handleUpdate(callbackUpdate(1001, 'menu:games'));
 
     const gamesMenuEdit = [...calls].reverse().find((c) => c.method === 'editMessageText')!;
-    expect(String(gamesMenuEdit.payload.text)).toContain('Правда или действие');
+    expect(String(gamesMenuEdit.payload.text)).toContain('Викторина для двоих');
 
-    await app.bot.handleUpdate(callbackUpdate(1001, 'menu:play:truth_or_dare'));
+    await app.bot.handleUpdate(callbackUpdate(1001, 'menu:play:quiz_custom'));
     const gameStartEdit = [...calls].reverse().find((c) => c.method === 'editMessageText')!;
-    expect(String(gameStartEdit.payload.text)).toContain('Правда или действие запущена!');
+    expect(String(gameStartEdit.payload.text)).toContain('Викторина для двоих запущена!');
   });
 
   it('supports first-launch Online vs In-Person mode selection, immediate Next Question in In-Person mode, and switching via Settings', async () => {
@@ -844,5 +844,66 @@ describe('Private Couple Telegram Bot E2E', () => {
       .find((c) => c.method === 'editMessageText' && c.payload.inline_message_id === INLINE_ID)!;
     expect(String(inlineUpdatedAfterAns.payload.text)).toContain('ответ получен');
     expect(String(inlineUpdatedAfterAns.payload.text)).not.toContain('Инлайн-ответ Алисы');
+  });
+
+  it('plays TruthOrDare 18+ game: turn ownership, Online vs In-Person dares, reroll, done, skip, and history', async () => {
+    const app = createBotApp(makeConfig(dbPath, true), db);
+    attachMockTelegramApi(app, calls);
+
+    app.repos.questions.insertQuestion('tod_truth', 'HOT', 'Откровенная правда 1', true);
+    app.repos.questions.insertQuestion('tod_dare_online', 'HOT', 'Онлайн действие 1', true);
+    app.repos.questions.insertQuestion('tod_dare_online', 'HOT', 'Онлайн действие 2', true);
+    app.repos.questions.insertQuestion('tod_dare_in_person', 'HOT', 'Вживую действие 1', true);
+
+    await app.bot.handleUpdate(textUpdate(1001, '/start'));
+    await app.bot.handleUpdate(textUpdate(2002, '/start'));
+
+    // Start TruthOrDare -> choose Online -> choose HOT
+    await app.bot.handleUpdate(callbackUpdate(1001, 'menu:play:truth_or_dare'));
+    await app.bot.handleUpdate(callbackUpdate(1001, 'game:truth_or_dare:mode:online'));
+    await app.bot.handleUpdate(callbackUpdate(1001, 'game:truth_or_dare:lvl:HOT'));
+
+    // Round 1 is User 1001's turn; User 2002 cannot pick on User 1001's turn
+    await app.bot.handleUpdate(callbackUpdate(2002, 'game:truth_or_dare:pick:dare'));
+    const wrongTurnCb = [...calls].reverse().find((c) => c.method === 'answerCallbackQuery')!;
+    expect(String(wrongTurnCb.payload.text)).toContain('Сейчас ход');
+
+    // User 1001 picks Dare -> gets Online Dare -> rerolls -> gets the second Online Dare -> clicks Done
+    await app.bot.handleUpdate(callbackUpdate(1001, 'game:truth_or_dare:pick:dare'));
+    const firstDareQId = app.sessionManager.getOngoingSession(1001)!.current_question_id!;
+    const firstDareText = app.repos.questions.findById(firstDareQId)!.question_text;
+    expect(firstDareText).toContain('Онлайн действие');
+
+    await app.bot.handleUpdate(callbackUpdate(1001, 'game:truth_or_dare:reroll'));
+    const secondDareQId = app.sessionManager.getOngoingSession(1001)!.current_question_id!;
+    expect(secondDareQId).not.toBe(firstDareQId);
+
+    await app.bot.handleUpdate(callbackUpdate(1001, 'game:truth_or_dare:done'));
+    const round2Session = app.sessionManager.getOngoingSession(1001)!;
+    expect(round2Session.current_round).toBe(2);
+    expect(round2Session.current_question_id).toBeNull();
+
+    // Switch to In-Person mid-session via Settings -> Round 2 (User 2002) picks Dare -> gets In-Person Dare!
+    await app.bot.handleUpdate(callbackUpdate(2002, 'menu:settings'));
+    await app.bot.handleUpdate(callbackUpdate(2002, 'settings:toggle_play_mode'));
+    await app.bot.handleUpdate(callbackUpdate(2002, 'menu:resume'));
+    await app.bot.handleUpdate(callbackUpdate(2002, 'game:truth_or_dare:pick:dare'));
+
+    const round2Q = app.repos.questions.findById(
+      app.sessionManager.getOngoingSession(2002)!.current_question_id!
+    )!;
+    expect(round2Q.question_text).toBe('Вживую действие 1');
+
+    // Skip Round 2 -> Round 3 (User 1001) picks Truth -> Done -> all HOT cards exhausted -> completes!
+    await app.bot.handleUpdate(callbackUpdate(2002, 'game:truth_or_dare:skip'));
+    expect(app.sessionManager.getOngoingSession(1001)!.current_round).toBe(3);
+
+    await app.bot.handleUpdate(callbackUpdate(1001, 'game:truth_or_dare:pick:truth'));
+    await app.bot.handleUpdate(callbackUpdate(1001, 'game:truth_or_dare:done'));
+
+    expect(app.sessionManager.getOngoingSession(1001)).toBeNull();
+    const history = app.repos.history.listCompletedHistory(1001, 2002);
+    expect(history.total).toBe(1);
+    expect(history.items[0].summary).toContain('Правда или действие 18+');
   });
 });

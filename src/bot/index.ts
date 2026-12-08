@@ -9,6 +9,7 @@ import { createRepositories, Repositories } from '../database/repositories/index
 import { FantasyMatchGame } from '../games/fantasyMatch/index.js';
 import { IntimateNightGame } from '../games/intimateNight/index.js';
 import { GameRegistry } from '../games/registry.js';
+import { TruthOrDareGame } from '../games/truthOrDare/index.js';
 import { logger } from '../utils/logger.js';
 import { registerCallbackHandlers } from './handlers/callbacks.js';
 import { registerInlineHandlers } from './handlers/inline.js';
@@ -43,6 +44,7 @@ export function createBotApp(config: EnvConfig, db: Database.Database): BotAppli
   // Register modular games
   registry.register(new IntimateNightGame(repos), repos.games);
   registry.register(new FantasyMatchGame(repos), repos.games);
+  registry.register(new TruthOrDareGame(repos), repos.games);
 
   const gameManager = new GameManager(
     registry,

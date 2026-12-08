@@ -111,6 +111,18 @@ export function generateSeedSql(questions: ParsedTxtQuestion[]): string {
     '  1',
     ');',
     '',
+    "INSERT OR IGNORE INTO games (game_key, name, description, enabled)",
+    'VALUES (',
+    "  'truth_or_dare',",
+    "  'Правда или действие 18+',",
+    "  'Поочерёдные откровенные вопросы и задания под формат Онлайн или Вживую.',",
+    '  1',
+    ');',
+    '',
+    "INSERT OR IGNORE INTO games (game_key, name, description, enabled) VALUES ('tod_truth', 'Правда или действие — Правда', '', 0);",
+    "INSERT OR IGNORE INTO games (game_key, name, description, enabled) VALUES ('tod_dare_online', 'Правда или действие — Действие (Онлайн)', '', 0);",
+    "INSERT OR IGNORE INTO games (game_key, name, description, enabled) VALUES ('tod_dare_in_person', 'Правда или действие — Действие (Вживую)', '', 0);",
+    '',
   ];
 
   const blocks: string[] = [...header];
